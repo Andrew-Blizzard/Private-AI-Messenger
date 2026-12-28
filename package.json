@@ -1,0 +1,23 @@
+{
+  "name": "private-ai-messenger",
+  "version": "0.1.0-beta.1",
+  "private": true,
+  "description": "Self-hosted private AI messenger (PWA) with local LLM support, long-term SQLite/FTS5 memory, SillyTavern-style advanced settings, interactive customizable room, and Tailscale HTTPS security.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node --no-warnings=ExperimentalWarning server/index.js",
+    "config": "node --no-warnings=ExperimentalWarning server/cliConfig.js",
+    "icons": "node scripts/generate-icons.js",
+    "cert": "node scripts/generate-cert.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "selfsigned": "^2.4.1",
+    "web-push": "^3.6.7",
+    "ws": "^8.18.0"
+  }
+}

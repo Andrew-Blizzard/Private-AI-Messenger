@@ -1,0 +1,1106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#17212b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Chat">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Messages</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <!-- PIN login overlay (shown only when AUTH_PIN is set in .env) -->
+  <div id="pinOverlay" class="pin-overlay hidden" aria-hidden="true">
+    <form id="pinForm" class="pin-card" autocomplete="off">
+      <div class="pin-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="11" width="16" height="10" rx="2"></rect>
+          <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+        </svg>
+      </div>
+      <h1 data-i18n="app.pinTitle">Enter access code</h1>
+      <input id="pinInput" type="password" inputmode="text" data-i18n-placeholder="app.pinPlaceholder" placeholder="Password or PIN" autocomplete="current-password" required>
+      <div id="pinError" class="pin-error hidden"></div>
+      <button type="submit" class="btn-primary full-width" data-i18n="app.pinLogin">Sign in</button>
+    </form>
+  </div>
+
+  <!-- Main Messenger Shell -->
+  <div id="app" class="app-shell view-chat">
+    <!-- Left Sidebar (Chat List + Language Switch) -->
+    <aside class="sidebar" aria-label="Chats">
+      <header class="sidebar-header">
+        <span class="sidebar-title" data-i18n="sidebar.chats">Chats</span>
+        <div class="header-actions">
+          <button id="langToggleBtn" class="lang-toggle-btn" type="button" data-i18n-title="sidebar.langSwitch" data-i18n-aria="sidebar.langSwitch" title="Switch language" aria-label="Switch language">EN</button>
+          <button id="openNewChatBtn" class="icon-btn" type="button" data-i18n-title="sidebar.newContact" data-i18n-aria="sidebar.newContact" title="New character" aria-label="New character">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </button>
+          <button id="openSettingsSidebarBtn" class="icon-btn" type="button" data-i18n-title="sidebar.settings" data-i18n-aria="sidebar.settings" title="Settings" aria-label="Settings">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 1 1 0 4h-.09c-.74 0-1.25.4-1.51 1z"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+      <div id="chatList" class="chat-list"></div>
+      <div class="sidebar-footer">
+        <span class="version-pill">BETA 0.1</span>
+      </div>
+    </aside>
+
+    <!-- Right Chat Pane -->
+    <main class="chat-pane">
+      <header class="chat-header">
+        <button id="backToListBtn" class="icon-btn back-btn" type="button" data-i18n-aria="chat.back" aria-label="Back">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+
+        <div id="chatHeaderAvatar" class="avatar avatar-sm"></div>
+        <div class="chat-header-info">
+          <div id="chatHeaderName" class="chat-name">—</div>
+          <div id="chatHeaderStatus" class="chat-status" data-i18n="chat.online">online</div>
+        </div>
+
+        <button id="openRoomBtn" class="icon-btn" type="button" data-i18n-title="chat.room" data-i18n-aria="chat.room" title="Room" aria-label="Room">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5"></path>
+            <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
+            <path d="M9.5 21v-6h5v6"></path>
+          </svg>
+        </button>
+
+        <div class="menu-wrapper">
+          <button id="chatMenuBtn" class="icon-btn" type="button" data-i18n-aria="chat.menu" aria-label="Menu">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor">
+              <circle cx="12" cy="5" r="1.8"></circle>
+              <circle cx="12" cy="12" r="1.8"></circle>
+              <circle cx="12" cy="19" r="1.8"></circle>
+            </svg>
+          </button>
+          <div id="chatMenuDropdown" class="dropdown hidden">
+            <button id="menuSettingsBtn" type="button" class="dropdown-item" data-i18n="chat.settings">Settings</button>
+            <button id="menuClearChatBtn" type="button" class="dropdown-item danger" data-i18n="chat.clear">Clear chat</button>
+            <button id="menuLogoutBtn" type="button" class="dropdown-item hidden" data-i18n="chat.logout">Log out</button>
+          </div>
+        </div>
+      </header>
+
+      <div id="memorySummarizingBanner" class="chat-status-banner hidden" role="status" aria-live="polite">
+        <span class="status-banner-spinner" aria-hidden="true"></span>
+        <span id="memorySummarizingText" data-i18n="chat.summarizing">Summarizing memory…</span>
+      </div>
+
+      <div id="messagesContainer" class="messages-container" role="log" aria-live="polite">
+        <div id="messagesList" class="messages-list"></div>
+        <div id="typingBubble" class="msg-row incoming hidden">
+          <div class="bubble typing-bubble" data-i18n-aria="chat.typing" aria-label="typing">
+            <span class="dot"></span>
+            <span class="dot"></span>
+            <span class="dot"></span>
+          </div>
+        </div>
+      </div>
+
+      <footer class="composer">
+        <div id="imagePreviewBar" class="image-preview-bar hidden">
+          <div class="image-preview-thumb-wrap">
+            <img id="imagePreviewThumb" src="" alt="Preview">
+            <button id="clearImageBtn" type="button" class="image-preview-remove" data-i18n-aria="chat.removePhoto" aria-label="Remove photo">×</button>
+          </div>
+          <span class="hint-text" data-i18n="chat.photoAttached">Photo attached</span>
+        </div>
+        <form id="messageForm" class="composer-form">
+          <button id="attachImageBtn" class="attach-btn" type="button" data-i18n-title="chat.attachPhoto" data-i18n-aria="chat.attachPhoto" title="Attach photo" aria-label="Attach photo">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+            </svg>
+          </button>
+          <input id="imageFileInput" type="file" accept="image/*" hidden>
+          <textarea
+            id="messageInput"
+            rows="1"
+            data-i18n-placeholder="chat.messagePlaceholder"
+            placeholder="Message"
+            autocomplete="off"
+            enterkeyhint="send"
+          ></textarea>
+          <button id="continueBtn" class="continue-btn" type="button" data-i18n-title="chat.continue" data-i18n-aria="chat.continue" title="Continue" aria-label="Continue">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="13 17 18 12 13 7"></polyline>
+              <polyline points="6 17 11 12 6 7"></polyline>
+            </svg>
+          </button>
+          <button id="sendBtn" class="send-btn" type="submit" data-i18n-aria="chat.send" aria-label="Send">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+              <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"></path>
+            </svg>
+          </button>
+          <button id="stopBtn" class="stop-btn hidden" type="button" data-i18n-title="chat.stop" data-i18n-aria="chat.stop" title="Stop generation" aria-label="Stop generation">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+              <rect x="6" y="6" width="12" height="12" rx="2.5"></rect>
+            </svg>
+          </button>
+        </form>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden" aria-hidden="true">
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <header class="modal-header">
+        <h2 id="settingsTitle" data-i18n="settings.title">Settings</h2>
+        <button id="closeSettingsBtn" class="icon-btn" type="button" data-i18n-aria="common.close" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </header>
+
+      <nav class="tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="characters" data-i18n="tab.characters">Character</button>
+        <button type="button" class="tab-btn" data-tab="appearance" data-i18n="tab.appearance">Appearance</button>
+        <button type="button" class="tab-btn" data-tab="api" data-i18n="tab.api">API</button>
+        <button type="button" class="tab-btn" data-tab="memory" data-i18n="tab.memory">Memory</button>
+        <button type="button" class="tab-btn" data-tab="heartbeat" data-i18n="tab.heartbeat">Heartbeat</button>
+        <button type="button" class="tab-btn" data-tab="notifications" data-i18n="tab.notifications">Notifications</button>
+        <button type="button" class="tab-btn" data-tab="data" data-i18n="tab.data">Import / Data</button>
+      </nav>
+
+      <div class="modal-body">
+        <!-- Tab: Characters -->
+        <section id="tab-characters" class="tab-panel active">
+          <div id="charToolbar" class="char-toolbar">
+            <select id="settingsCharSelect" class="field-input"></select>
+            <button id="newCharBtn" type="button" class="btn-secondary" data-i18n="char.newBtn">+ New</button>
+            <button id="deleteCharBtn" type="button" class="btn-danger" data-i18n="char.deleteBtn">Delete</button>
+          </div>
+
+          <div id="newCharBanner" class="new-char-banner hidden">
+            <span class="new-char-banner-title" data-i18n="char.newBannerTitle">Creating a new character</span>
+            <button id="cancelNewCharBtn" type="button" class="btn-ghost btn-xs" data-i18n="char.cancelNewBtn">← Existing characters</button>
+          </div>
+
+          <form id="characterForm" class="settings-form">
+            <div class="avatar-editor">
+              <div id="charAvatarPreview" class="avatar avatar-lg"></div>
+              <div class="avatar-editor-actions">
+                <label class="btn-secondary file-label">
+                  <span data-i18n="char.uploadPhoto">Upload photo</span>
+                  <input id="charAvatarFile" type="file" accept="image/*" hidden>
+                </label>
+                <button id="charAvatarClearBtn" type="button" class="btn-ghost" data-i18n="char.clearPhoto">Remove photo</button>
+                <div class="color-swatches" id="avatarColorSwatches"></div>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <label class="field">
+                <span data-i18n="char.name">Character name</span>
+                <input id="charName" type="text" class="field-input" required maxlength="60">
+              </label>
+              <label class="field">
+                <span data-i18n="char.userName">Your name</span>
+                <input id="charUserName" type="text" class="field-input" data-i18n-placeholder="char.userNamePh" placeholder="how to address you" maxlength="60">
+              </label>
+            </div>
+
+            <div class="field-row">
+              <label class="field">
+                <span data-i18n="char.userGender">Your gender</span>
+                <select id="charUserGender" class="field-input">
+                  <option value="" data-i18n="char.genderUnset">Not specified</option>
+                  <option value="male" data-i18n="char.genderMale">Male (he/him)</option>
+                  <option value="female" data-i18n="char.genderFemale">Female (she/her)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span data-i18n="char.statusText">Status caption</span>
+                <input id="charStatusText" type="text" class="field-input" data-i18n-placeholder="char.statusPh" placeholder="online" maxlength="60">
+              </label>
+            </div>
+
+            <label class="field">
+              <span data-i18n="char.persona">Persona / backstory</span>
+              <textarea id="charPersona" class="field-input" rows="4" data-i18n-placeholder="char.personaPh" placeholder="Personality, habits, backstory and relationship"></textarea>
+            </label>
+
+            <div class="field">
+              <div class="field-header-row">
+                <span data-i18n="char.systemPrompt">Speech & behavior rules</span>
+                <button id="resetSpeechRulesBtn" type="button" class="btn-ghost btn-xs" data-i18n="char.resetSpeechRules">Insert default rules</button>
+              </div>
+              <textarea id="charSystemPrompt" class="field-input" rows="6" data-i18n-placeholder="char.systemPromptPh" placeholder="Rules for natural conversation style"></textarea>
+            </div>
+
+            <label class="switch-row">
+              <span data-i18n="char.pureMode">Pure messenger mode (no *asterisk* actions)</span>
+              <input id="charPureMessengerMode" type="checkbox" class="toggle">
+            </label>
+
+            <label class="field">
+              <span data-i18n="char.firstMessage">First message (for new chats)</span>
+              <textarea id="charFirstMessage" class="field-input" rows="2"></textarea>
+            </label>
+
+            <label class="switch-row">
+              <span data-i18n="char.heartbeatEnabled">Allow background heartbeat for this character</span>
+              <input id="charHeartbeatEnabled" type="checkbox" class="toggle">
+            </label>
+
+            <div class="form-actions">
+              <button id="charSaveBtn" type="submit" class="btn-primary" data-i18n="char.saveBtn">Save character</button>
+              <span id="charSaveStatus" class="status-hint"></span>
+            </div>
+          </form>
+        </section>
+
+        <!-- Tab: Appearance -->
+        <section id="tab-appearance" class="tab-panel">
+          <form id="appearanceForm" class="settings-form">
+            <div class="preset-row">
+              <button type="button" class="btn-secondary theme-preset-btn" data-theme-preset="telegram_dark">Telegram Dark</button>
+              <button type="button" class="btn-secondary theme-preset-btn" data-theme-preset="oled_black" data-i18n="appTheme.presetOled">OLED Black</button>
+              <button type="button" class="btn-secondary theme-preset-btn" data-theme-preset="warm_night" data-i18n="appTheme.presetWarm">Warm Night</button>
+              <button type="button" class="btn-secondary theme-preset-btn" data-theme-preset="deep_indigo" data-i18n="appTheme.presetIndigo">Indigo</button>
+            </div>
+
+            <div class="section-card">
+              <div class="section-title" data-i18n="appTheme.colors">Colors</div>
+              <div class="color-grid">
+                <label class="color-picker-field">
+                  <span data-i18n="appTheme.bgMain">Chat background</span>
+                  <input id="appBgMain" type="color">
+                </label>
+                <label class="color-picker-field">
+                  <span data-i18n="appTheme.bgPanel">Header & panels</span>
+                  <input id="appBgPanel" type="color">
+                </label>
+                <label class="color-picker-field">
+                  <span data-i18n="appTheme.bgOutgoing">My messages</span>
+                  <input id="appBgOutgoing" type="color">
+                </label>
+                <label class="color-picker-field">
+                  <span data-i18n="appTheme.bgIncoming">Character messages</span>
+                  <input id="appBgIncoming" type="color">
+                </label>
+                <label class="color-picker-field">
+                  <span data-i18n="appTheme.textColor">Text color</span>
+                  <input id="appTextColor" type="color">
+                </label>
+                <label class="color-picker-field">
+                  <span data-i18n="appTheme.actionColor">Action italics</span>
+                  <input id="appActionColor" type="color">
+                </label>
+                <label class="color-picker-field">
+                  <span data-i18n="appTheme.accentColor">Accent color</span>
+                  <input id="appAccentColor" type="color">
+                </label>
+              </div>
+            </div>
+
+            <div class="section-card">
+              <div class="section-title" data-i18n="appTheme.typo">Font, spacing & bubbles</div>
+              <div class="field-row">
+                <label class="field">
+                  <span data-i18n="appTheme.font">Font</span>
+                  <select id="appFontFamily" class="field-input">
+                    <option value="system" data-i18n="appTheme.fontSystem">System</option>
+                    <option value="rounded" data-i18n="appTheme.fontRounded">Rounded</option>
+                    <option value="serif" data-i18n="appTheme.fontSerif">Serif</option>
+                    <option value="mono" data-i18n="appTheme.fontMono">Monospace</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span data-i18n="appTheme.pattern">Background pattern</span>
+                  <select id="appBgPattern" class="field-input">
+                    <option value="dots" data-i18n="appTheme.patternDots">Dots</option>
+                    <option value="grid" data-i18n="appTheme.patternGrid">Grid</option>
+                    <option value="none" data-i18n="appTheme.patternNone">None</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="field-row">
+                <label class="field">
+                  <span><span data-i18n="appTheme.fontSize">Font size</span>: <strong id="appFontSizeVal">15</strong> px</span>
+                  <input id="appFontSize" type="range" min="12" max="22" step="1">
+                </label>
+                <label class="field">
+                  <span><span data-i18n="appTheme.lineHeight">Line height</span>: <strong id="appLineHeightVal">1.42</strong></span>
+                  <input id="appLineHeight" type="range" min="1.15" max="2.0" step="0.02">
+                </label>
+              </div>
+
+              <div class="field-row">
+                <label class="field">
+                  <span><span data-i18n="appTheme.msgGap">Between messages</span>: <strong id="appMessageGapVal">4</strong> px</span>
+                  <input id="appMessageGap" type="range" min="2" max="20" step="1">
+                </label>
+                <label class="field">
+                  <span><span data-i18n="appTheme.groupGap">Between groups</span>: <strong id="appGroupGapVal">6</strong> px</span>
+                  <input id="appGroupGap" type="range" min="4" max="28" step="1">
+                </label>
+              </div>
+
+              <div class="field-row">
+                <label class="field">
+                  <span><span data-i18n="appTheme.padY">Vertical padding</span>: <strong id="appPadYVal">7</strong> px</span>
+                  <input id="appPadY" type="range" min="4" max="16" step="1">
+                </label>
+                <label class="field">
+                  <span><span data-i18n="appTheme.padX">Horizontal padding</span>: <strong id="appPadXVal">11</strong> px</span>
+                  <input id="appPadX" type="range" min="8" max="22" step="1">
+                </label>
+              </div>
+
+              <div class="field-row">
+                <label class="field">
+                  <span><span data-i18n="appTheme.radius">Bubble radius</span>: <strong id="appRadiusVal">14</strong> px</span>
+                  <input id="appRadius" type="range" min="4" max="24" step="1">
+                </label>
+                <label class="field">
+                  <span><span data-i18n="appTheme.maxWidth">Bubble width</span>: <strong id="appMaxWidthVal">76</strong>%</span>
+                  <input id="appMaxWidth" type="range" min="55" max="95" step="1">
+                </label>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn-primary" data-i18n="appTheme.saveBtn">Save appearance</button>
+              <button id="resetAppearanceBtn" type="button" class="btn-ghost" data-i18n="appTheme.resetBtn">Reset defaults</button>
+            </div>
+            <div id="appearanceStatusBox" class="info-box hidden"></div>
+          </form>
+        </section>
+
+        <!-- Tab: API LLM -->
+        <section id="tab-api" class="tab-panel">
+          <form id="llmForm" class="settings-form">
+            <div class="preset-row">
+              <button type="button" class="btn-secondary preset-btn" data-preset="koboldcpp">KoboldCpp (:5001)</button>
+              <button type="button" class="btn-secondary preset-btn" data-preset="lmstudio">LM Studio (:1234)</button>
+              <button type="button" class="btn-secondary preset-btn" data-preset="custom" data-i18n="api.customUrl">Custom URL</button>
+            </div>
+
+            <label class="field">
+              <span data-i18n="api.baseUrl">Base URL (OpenAI-compatible)</span>
+              <input id="llmBaseUrl" type="url" class="field-input" placeholder="http://127.0.0.1:5001/v1" required>
+            </label>
+
+            <label class="field">
+              <span data-i18n="api.apiKey">API Key (if required)</span>
+              <input id="llmApiKey" type="password" class="field-input" data-i18n-placeholder="api.apiKeyPh" placeholder="optional">
+            </label>
+
+            <div class="field">
+              <span data-i18n="api.model">Model name</span>
+              <div class="input-with-btn">
+                <input id="llmModel" type="text" class="field-input" list="llmModelsList" data-i18n-placeholder="api.modelPh" placeholder="auto-detect loaded model">
+                <datalist id="llmModelsList"></datalist>
+                <button id="fetchModelsBtn" type="button" class="btn-secondary" data-i18n="api.listBtn">List</button>
+              </div>
+            </div>
+
+            <div class="field-row three-col">
+              <label class="field">
+                <span>Temperature: <strong id="llmTempVal">0.72</strong></span>
+                <input id="llmTemperature" type="range" min="0" max="2" step="0.05">
+              </label>
+              <label class="field">
+                <span>min_p: <strong id="llmMinPVal">0.06</strong></span>
+                <input id="llmMinP" type="range" min="0" max="1" step="0.01">
+              </label>
+              <label class="field">
+                <span>repeat_penalty: <strong id="llmRepeatPenaltyVal">1.03</strong></span>
+                <input id="llmRepeatPenalty" type="range" min="1" max="1.5" step="0.01">
+              </label>
+            </div>
+
+            <div class="field-row three-col">
+              <label class="field">
+                <span data-i18n="api.contextLimit">Context (tokens)</span>
+                <input id="llmContextLimit" type="number" class="field-input" min="512" max="131072" step="256">
+              </label>
+              <label class="field">
+                <span data-i18n="api.promptBudget">Prompt budget</span>
+                <input id="llmPromptBudget" type="number" class="field-input" min="512" max="120000" step="256">
+              </label>
+              <label class="field">
+                <span>max_tokens</span>
+                <input id="llmMaxTokens" type="number" class="field-input" min="32" max="8192" step="32">
+              </label>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn-primary" data-i18n="api.saveBtn">Save API</button>
+              <button id="testLlmBtn" type="button" class="btn-secondary" data-i18n="api.testBtn">Test connection</button>
+              <button id="openAdvancedSettingsBtn" type="button" class="btn-secondary" data-i18n="api.advancedBtn">Advanced settings (SillyTavern)</button>
+            </div>
+            <div id="llmStatusBox" class="info-box hidden"></div>
+          </form>
+        </section>
+
+        <!-- Tab: Memory -->
+        <section id="tab-memory" class="tab-panel">
+          <div id="memoryMetaBar" class="memory-meta-bar" data-i18n="mem.selectHint">Select a chat to manage memory.</div>
+
+          <form id="memorySettingsForm" class="settings-form section-card">
+            <div class="section-title" data-i18n="mem.settingsTitle">Long-term memory settings</div>
+            <label class="switch-row">
+              <span data-i18n="mem.enabled">Long-term memory enabled</span>
+              <input id="memEnabled" type="checkbox" class="toggle">
+            </label>
+            <div class="field-row">
+              <label class="field">
+                <span data-i18n="mem.shortTerm">Live messages window (K)</span>
+                <input id="memShortTermCount" type="number" class="field-input" min="4" max="120">
+              </label>
+              <label class="field">
+                <span data-i18n="mem.summarizeEvery">Summarize every (N) messages</span>
+                <input id="memSummarizeEvery" type="number" class="field-input" min="4" max="200">
+              </label>
+            </div>
+            <div class="field-row three-col">
+              <label class="field">
+                <span data-i18n="mem.recentSummaries">Recent summaries</span>
+                <input id="memRecentSummaries" type="number" class="field-input" min="1" max="12">
+              </label>
+              <label class="field">
+                <span data-i18n="mem.ftsSummaries">Search matches (FTS5)</span>
+                <input id="memFtsSummaries" type="number" class="field-input" min="0" max="10">
+              </label>
+              <label class="field">
+                <span data-i18n="mem.maxFacts">Max core facts</span>
+                <input id="memMaxFacts" type="number" class="field-input" min="5" max="100">
+              </label>
+            </div>
+            <div class="form-actions compact">
+              <button type="submit" class="btn-primary" data-i18n="mem.saveBtn">Save memory</button>
+              <button id="summarizeNowBtn" type="button" class="btn-secondary" data-i18n="mem.summarizeNow">Summarize now</button>
+              <button id="refreshMemoryBtn" type="button" class="btn-ghost" data-i18n="mem.refresh">Refresh</button>
+            </div>
+            <div id="memoryStatusBox" class="info-box hidden"></div>
+          </form>
+
+          <div class="section-card">
+            <div class="section-title" data-i18n="mem.bootstrapTitle">Starter memory (no JSON)</div>
+            <p class="hint-text" data-i18n="mem.bootstrapHint">Briefly describe who you are, how long you have talked, and key memories (or leave blank to generate from persona).</p>
+            <textarea id="bootstrapMemoryNotes" class="field-input" rows="3" data-i18n-placeholder="mem.bootstrapPh" placeholder="Example: We have been chatting for a couple of months, my name is Alex, we discussed movies and travel plans..."></textarea>
+            <div class="form-actions compact">
+              <button id="bootstrapMemoryBtn" type="button" class="btn-secondary" data-i18n="mem.bootstrapBtn">Generate starter memory</button>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="field-header-row">
+              <div class="section-title" data-i18n="mem.factsTitle">Core facts</div>
+              <button id="findDuplicatesBtn" type="button" class="btn-ghost btn-xs" data-i18n="mem.findDuplicates">Find duplicates</button>
+            </div>
+            <div class="input-with-btn">
+              <input id="newFactInput" type="text" class="field-input" data-i18n-placeholder="mem.newFactPh" placeholder="Add a permanent fact...">
+              <button id="expandNewFactBtn" type="button" class="btn-ghost" data-i18n-title="mem.expandEditor" data-i18n-aria="mem.expandEditor" title="Open larger editor" aria-label="Open larger editor">✎</button>
+              <button id="addFactBtn" type="button" class="btn-secondary" data-i18n="common.add">Add</button>
+            </div>
+            <div id="memoryFactsList" class="memory-list"></div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-title" data-i18n="mem.summariesTitle">Episodic summaries</div>
+            <div class="input-with-btn">
+              <input id="summarySearchInput" type="search" class="field-input" data-i18n-placeholder="mem.searchPh" placeholder="Search summaries (FTS5)...">
+              <button id="summarySearchBtn" type="button" class="btn-ghost" data-i18n="mem.findBtn">Find</button>
+              <button id="summarySearchClearBtn" type="button" class="btn-ghost hidden" data-i18n="mem.clearSearch">Reset</button>
+            </div>
+            <div class="memory-add-block">
+              <textarea id="newSummaryInput" class="field-input" rows="2" data-i18n-placeholder="mem.newSummaryPh" placeholder="Add a summary manually..."></textarea>
+              <button id="addSummaryBtn" type="button" class="btn-secondary" data-i18n="mem.saveSummaryBtn">Save summary</button>
+            </div>
+            <div id="memorySummariesList" class="memory-list"></div>
+          </div>
+        </section>
+
+        <!-- Tab: Heartbeat -->
+        <section id="tab-heartbeat" class="tab-panel">
+          <form id="heartbeatForm" class="settings-form">
+            <label class="switch-row">
+              <span data-i18n="hb.enabled">Background heartbeat enabled</span>
+              <input id="hbEnabled" type="checkbox" class="toggle">
+            </label>
+
+            <div class="field-row three-col">
+              <label class="field">
+                <span data-i18n="hb.interval">Interval (min)</span>
+                <input id="hbDefaultInterval" type="number" class="field-input" min="1" max="1440">
+              </label>
+              <label class="field">
+                <span data-i18n="hb.min">Min (min)</span>
+                <input id="hbMinInterval" type="number" class="field-input" min="1" max="720">
+              </label>
+              <label class="field">
+                <span data-i18n="hb.max">Max (min)</span>
+                <input id="hbMaxInterval" type="number" class="field-input" min="1" max="1440">
+              </label>
+            </div>
+
+            <label class="switch-row">
+              <span data-i18n="hb.quietEnabled">Quiet hours</span>
+              <input id="hbQuietEnabled" type="checkbox" class="toggle">
+            </label>
+
+            <div class="field-row">
+              <label class="field">
+                <span data-i18n="hb.quietStart">Quiet hours start</span>
+                <input id="hbQuietStart" type="time" class="field-input">
+              </label>
+              <label class="field">
+                <span data-i18n="hb.quietEnd">Quiet hours end</span>
+                <input id="hbQuietEnd" type="time" class="field-input">
+              </label>
+            </div>
+
+            <div class="field-row">
+              <label class="field">
+                <span data-i18n="hb.maxConsecutive">Max unanswered messages in a row</span>
+                <input id="hbMaxConsecutive" type="number" class="field-input" min="1" max="5">
+              </label>
+              <label class="field">
+                <span data-i18n="hb.contextCount">Context messages analyzed</span>
+                <input id="hbContextCount" type="number" class="field-input" min="4" max="100">
+              </label>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn-primary" data-i18n="hb.saveBtn">Save heartbeat</button>
+              <button id="triggerHeartbeatBtn" type="button" class="btn-secondary" data-i18n="hb.triggerBtn">Check now</button>
+              <button id="triggerHeartbeatSendBtn" type="button" class="btn-secondary" data-i18n="hb.triggerSendBtn">Test: write & send Push</button>
+              <button id="refreshHeartbeatBtn" type="button" class="btn-ghost" data-i18n="hb.refreshBtn">Refresh status</button>
+            </div>
+          </form>
+
+          <div id="heartbeatStatusBox" class="info-box"></div>
+        </section>
+
+        <!-- Tab: Notifications -->
+        <section id="tab-notifications" class="tab-panel">
+          <form id="notificationsForm" class="settings-form">
+            <div class="section-card">
+              <div class="section-title" data-i18n="notif.privacyTitle">Notification privacy</div>
+              <label class="switch-row">
+                <span data-i18n="notif.hidePreview">Hide message text and name in notifications</span>
+                <input id="notifHidePreview" type="checkbox" class="toggle">
+              </label>
+              <div class="hint-text" data-i18n="notif.hidePreviewHint">Web Push, ntfy, and Telegram will only receive a neutral "New message" alert without chat content.</div>
+            </div>
+
+            <div class="section-card">
+              <div class="section-title" data-i18n="notif.webPushTitle">Web Push (Browser / PWA)</div>
+              <label class="switch-row">
+                <span data-i18n="notif.webPushEnabled">Send Web Push notifications</span>
+                <input id="notifWebPushEnabled" type="checkbox" class="toggle">
+              </label>
+              <div id="pushSupportHint" class="hint-text"></div>
+              <div class="form-actions compact">
+                <button id="pushSubscribeBtn" type="button" class="btn-secondary" data-i18n="notif.subscribe">Enable on this device</button>
+                <button id="pushUnsubscribeBtn" type="button" class="btn-ghost" data-i18n="notif.unsubscribe">Disable</button>
+                <button id="pushTestBtn" type="button" class="btn-ghost" data-i18n="notif.testPush">Test Push</button>
+              </div>
+            </div>
+
+            <div class="section-card">
+              <div class="section-title" data-i18n="notif.ntfyTitle">Fallback channel: ntfy (works over HTTP)</div>
+              <label class="switch-row">
+                <span data-i18n="notif.ntfyEnabled">Enable ntfy</span>
+                <input id="notifNtfyEnabled" type="checkbox" class="toggle">
+              </label>
+              <label class="field">
+                <span data-i18n="notif.ntfyUrl">ntfy server</span>
+                <input id="notifNtfyUrl" type="url" class="field-input" placeholder="https://ntfy.sh">
+              </label>
+              <div class="field-row">
+                <label class="field">
+                  <span data-i18n="notif.ntfyTopic">Topic (private name)</span>
+                  <input id="notifNtfyTopic" type="text" class="field-input" placeholder="my-secret-topic-123">
+                </label>
+                <label class="field">
+                  <span data-i18n="notif.ntfyToken">Token (optional)</span>
+                  <input id="notifNtfyToken" type="password" class="field-input">
+                </label>
+              </div>
+              <button id="ntfyTestBtn" type="button" class="btn-ghost" data-i18n="notif.ntfyTest">Test ntfy</button>
+            </div>
+
+            <div class="section-card">
+              <div class="section-title" data-i18n="notif.tgTitle">Fallback channel: Telegram Bot API</div>
+              <label class="switch-row">
+                <span data-i18n="notif.tgEnabled">Enable Telegram</span>
+                <input id="notifTelegramEnabled" type="checkbox" class="toggle">
+              </label>
+              <label class="field">
+                <span data-i18n="notif.tgToken">Bot Token</span>
+                <input id="notifTelegramToken" type="password" class="field-input" placeholder="123456:ABC-DEF...">
+              </label>
+              <label class="field">
+                <span data-i18n="notif.tgChatId">Chat ID</span>
+                <input id="notifTelegramChatId" type="text" class="field-input" placeholder="123456789">
+              </label>
+              <button id="telegramTestBtn" type="button" class="btn-ghost" data-i18n="notif.tgTest">Test Telegram</button>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn-primary" data-i18n="notif.saveBtn">Save notifications</button>
+            </div>
+            <div id="notifStatusBox" class="info-box hidden"></div>
+          </form>
+        </section>
+
+        <!-- Tab: Import / Data -->
+        <section id="tab-data" class="tab-panel">
+          <div class="section-card">
+            <div class="section-title" data-i18n="data.caiTitle">Import from Character.AI (JSON)</div>
+            <p class="hint-text" data-i18n="data.caiHint">Load an export file with { character, persona, messages }. The last 20 messages load directly into the chat, while earlier history is summarized into memory.</p>
+            <label class="btn-secondary file-label">
+              <span data-i18n="data.caiPick">Choose Character.AI JSON</span>
+              <input id="caiFileInput" type="file" accept="application/json,.json" hidden>
+            </label>
+
+            <div id="caiPreviewCard" class="cai-preview hidden">
+              <div class="cai-preview-row">
+                <div id="caiAvatarPreview" class="avatar avatar-lg"></div>
+                <div class="cai-preview-meta">
+                  <div id="caiPreviewTitle" class="cai-preview-title"></div>
+                  <div id="caiPreviewStats" class="hint-text"></div>
+                  <div class="form-actions compact">
+                    <label class="btn-ghost btn-xs file-label">
+                      <span data-i18n="data.caiReplaceAvatar">Replace avatar</span>
+                      <input id="caiCustomAvatarInput" type="file" accept="image/*" hidden>
+                    </label>
+                    <button id="caiResetAvatarBtn" type="button" class="btn-ghost btn-xs" data-i18n="data.caiResetAvatar">Use JSON avatar</button>
+                  </div>
+                </div>
+              </div>
+
+              <label class="field">
+                <span data-i18n="data.caiTarget">Import destination</span>
+                <select id="caiTargetMode" class="field-input">
+                  <option value="new" data-i18n="data.caiTargetNew">Create new character</option>
+                  <option value="current" data-i18n="data.caiTargetCurrent">Import into active chat</option>
+                </select>
+              </label>
+
+              <div class="field-row">
+                <label class="field">
+                  <span data-i18n="char.name">Character name</span>
+                  <input id="caiOverrideName" type="text" class="field-input" maxlength="60">
+                </label>
+                <label class="field">
+                  <span data-i18n="char.userName">Your name</span>
+                  <input id="caiOverrideUserName" type="text" class="field-input" maxlength="60">
+                </label>
+              </div>
+
+              <div class="form-actions compact">
+                <button id="caiImportStartBtn" type="button" class="btn-primary" data-i18n="data.caiStart">Import to chat & memory</button>
+              </div>
+            </div>
+
+            <div id="caiImportProgressBox" class="cai-progress hidden">
+              <div id="caiProgressText" class="hint-text"></div>
+              <div class="progress-bar-track">
+                <div id="caiProgressBarFill" class="progress-bar-fill"></div>
+              </div>
+              <div id="caiProgressDetails" class="info-box hidden"></div>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-title" data-i18n="data.backupTitle">Backup (Export)</div>
+            <p class="hint-text" data-i18n="data.backupHint">Exports characters, chat history, facts, and summaries to a JSON file.</p>
+            <div class="form-actions compact">
+              <button id="exportCurrentBtn" type="button" class="btn-secondary" data-i18n="data.exportCurrent">Export current chat</button>
+              <button id="exportAllBtn" type="button" class="btn-primary" data-i18n="data.exportAll">Export all data</button>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-title" data-i18n="data.restoreTitle">Restore from backup</div>
+            <p class="hint-text" data-i18n="data.restoreHint">Load a previously exported backup JSON. Chats with matching IDs will be updated.</p>
+            <label class="btn-secondary file-label">
+              <span data-i18n="data.restorePick">Choose backup file</span>
+              <input id="importFileInput" type="file" accept="application/json,.json" hidden>
+            </label>
+            <div id="dataStatusBox" class="info-box hidden"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- SillyTavern-Style Advanced Model Settings Modal -->
+  <div id="advancedSettingsModal" class="modal-backdrop modal-nested hidden" aria-hidden="true">
+    <div class="modal-sheet adv-sheet" role="dialog" aria-modal="true" aria-labelledby="advSettingsTitle">
+      <header class="modal-header">
+        <h2 id="advSettingsTitle" data-i18n="adv.title">Advanced Model Settings</h2>
+        <button id="closeAdvancedSettingsBtn" class="icon-btn" type="button" data-i18n-aria="common.close" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </header>
+
+      <nav class="tabs adv-tabs" role="tablist">
+        <button type="button" class="tab-btn adv-tab-btn active" data-adv-tab="sampling" data-i18n="adv.tabSampling">Sampling</button>
+        <button type="button" class="tab-btn adv-tab-btn" data-adv-tab="speech" data-i18n="adv.tabSpeech">Speech & Filters</button>
+        <button type="button" class="tab-btn adv-tab-btn" data-adv-tab="prompts" data-i18n="adv.tabPrompts">Prompts & Context</button>
+      </nav>
+
+      <div class="modal-body">
+        <!-- Sampling -->
+        <section id="adv-tab-sampling" class="tab-panel adv-tab-panel active">
+          <p class="hint-text" data-i18n="adv.samplersHint">Parameters match SillyTavern / KoboldCpp. Unsupported fields are stripped automatically on HTTP 400.</p>
+          <div class="section-card">
+            <div class="field-row">
+              <label class="field">
+                <span data-i18n="adv.topP">top_p (Nucleus)</span>
+                <input id="advTopP" type="number" class="field-input" min="0.01" max="1" step="0.01">
+                <span class="hint-text" data-i18n="adv.topPHint">Recommended: 0.90–0.95 (1.0 disables)</span>
+              </label>
+              <label class="field">
+                <span data-i18n="adv.topK">top_k</span>
+                <input id="advTopK" type="number" class="field-input" min="0" max="200" step="1">
+                <span class="hint-text" data-i18n="adv.topKHint">Recommended: 40–64 (0 disables)</span>
+              </label>
+            </div>
+            <div class="field-row">
+              <label class="field">
+                <span data-i18n="adv.typicalP">typical_p</span>
+                <input id="advTypicalP" type="number" class="field-input" min="0" max="1" step="0.01">
+                <span class="hint-text" data-i18n="adv.typicalPHint">1.0 disables. Try 0.95 for softer wording</span>
+              </label>
+              <label class="field">
+                <span data-i18n="adv.tfsZ">tfs_z (Tail Free)</span>
+                <input id="advTfsZ" type="number" class="field-input" min="0" max="1" step="0.01">
+                <span class="hint-text" data-i18n="adv.tfsZHint">1.0 disables. Try 0.95</span>
+              </label>
+            </div>
+            <div class="field-row three-col">
+              <label class="field">
+                <span data-i18n="adv.repeatLastN">repeat_last_n</span>
+                <input id="advRepeatLastN" type="number" class="field-input" min="0" max="2048" step="16">
+                <span class="hint-text" data-i18n="adv.repeatLastNHint">Tokens window (0 = default)</span>
+              </label>
+              <label class="field">
+                <span data-i18n="adv.presencePenalty">presence_penalty</span>
+                <input id="advPresencePenalty" type="number" class="field-input" min="-2" max="2" step="0.05">
+                <span class="hint-text" data-i18n="adv.presencePenaltyHint">0.0–0.6 encourages new topics</span>
+              </label>
+              <label class="field">
+                <span data-i18n="adv.frequencyPenalty">frequency_penalty</span>
+                <input id="advFrequencyPenalty" type="number" class="field-input" min="-2" max="2" step="0.05">
+                <span class="hint-text" data-i18n="adv.frequencyPenaltyHint">0.0–0.5 reduces repeated words</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-title" data-i18n="adv.dryTitle">DRY (Don’t Repeat Yourself)</div>
+            <div class="field-row three-col">
+              <label class="field">
+                <span data-i18n="adv.dryMultiplier">dry_multiplier</span>
+                <input id="advDryMultiplier" type="number" class="field-input" min="0" max="2" step="0.05">
+                <span class="hint-text" data-i18n="adv.dryMultiplierHint">0 disables; rec. 0.6–0.9</span>
+              </label>
+              <label class="field">
+                <span data-i18n="adv.dryBase">dry_base</span>
+                <input id="advDryBase" type="number" class="field-input" min="1" max="3" step="0.05">
+                <span class="hint-text" data-i18n="adv.dryBaseHint">Recommended: 1.75</span>
+              </label>
+              <label class="field">
+                <span data-i18n="adv.dryAllowed">dry_allowed_length</span>
+                <input id="advDryAllowedLength" type="number" class="field-input" min="1" max="10" step="1">
+                <span class="hint-text" data-i18n="adv.dryAllowedHint">Recommended: 2–4</span>
+              </label>
+            </div>
+            <label class="field">
+              <span data-i18n="adv.dryBreakers">dry_sequence_breakers (comma-separated)</span>
+              <input id="advDrySequenceBreakers" type="text" class="field-input">
+              <span class="hint-text" data-i18n="adv.dryBreakersHint">Use \n for newline. Default: \n, :, ", *</span>
+            </label>
+          </div>
+
+          <div class="section-card">
+            <div class="section-title" data-i18n="adv.mirostatTitle">Mirostat & Reproducibility</div>
+            <div class="field-row three-col">
+              <label class="field">
+                <span data-i18n="adv.mirostatMode">Mirostat mode</span>
+                <select id="advMirostatMode" class="field-input">
+                  <option value="0" data-i18n="adv.mirostatOff">0 — Off</option>
+                  <option value="1">1 — Mirostat v1</option>
+                  <option value="2">2 — Mirostat v2</option>
+                </select>
+              </label>
+              <label class="field">
+                <span data-i18n="adv.mirostatTau">mirostat_tau</span>
+                <input id="advMirostatTau" type="number" class="field-input" min="0.1" max="10" step="0.1">
+              </label>
+              <label class="field">
+                <span data-i18n="adv.mirostatEta">mirostat_eta</span>
+                <input id="advMirostatEta" type="number" class="field-input" min="0.01" max="1" step="0.01">
+              </label>
+            </div>
+            <div class="field-row">
+              <label class="field">
+                <span data-i18n="adv.seed">Seed (-1 = random)</span>
+                <input id="advSeed" type="number" class="field-input" min="-1" step="1">
+              </label>
+              <label class="field">
+                <span data-i18n="adv.stopStrings">Stop strings (one per line)</span>
+                <textarea id="advStopStrings" class="field-input" rows="2" data-i18n-placeholder="adv.stopStringsPh" placeholder="User:&#10;###"></textarea>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- Speech & Filters -->
+        <section id="adv-tab-speech" class="tab-panel adv-tab-panel">
+          <div class="section-card">
+            <div class="section-title" data-i18n="adv.speechLengthTitle">Reply Length Limits</div>
+            <div class="field-row three-col">
+              <label class="field">
+                <span data-i18n="adv.shortMaxTokens">Short mode max_tokens</span>
+                <input id="advShortMaxTokens" type="number" class="field-input" min="64" max="1024" step="16">
+                <span class="hint-text" data-i18n="adv.shortMaxTokensHint">Default: 260</span>
+              </label>
+              <label class="field">
+                <span data-i18n="adv.longMaxTokens">Long mode max_tokens</span>
+                <input id="advLongMaxTokens" type="number" class="field-input" min="256" max="8192" step="32">
+                <span class="hint-text" data-i18n="adv.longMaxTokensHint">Default: 768</span>
+              </label>
+              <label class="field">
+                <span data-i18n="adv.compactHistory">Compact history max chars</span>
+                <input id="advCompactHistoryMaxChars" type="number" class="field-input" min="0" max="1200" step="20">
+                <span class="hint-text" data-i18n="adv.compactHistoryHint">0 = off</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-title" data-i18n="adv.filtersTitle">Style & Anti-Loop Filters</div>
+            <label class="switch-row">
+              <span data-i18n="adv.stripEmojis">Strip Unicode emojis automatically</span>
+              <input id="advStripEmojis" type="checkbox" class="toggle">
+            </label>
+            <label class="switch-row">
+              <span data-i18n="adv.smoothChoppy">Smooth choppy period-separated phrases (pure mode)</span>
+              <input id="advSmoothChoppyPeriods" type="checkbox" class="toggle">
+            </label>
+            <label class="switch-row">
+              <span data-i18n="adv.antiQuestion">Prevent consecutive trailing questions</span>
+              <input id="advAntiQuestionStreak" type="checkbox" class="toggle">
+            </label>
+            <label class="switch-row">
+              <span data-i18n="adv.autoRewrite">Auto-rewrite replies with style/language issues</span>
+              <input id="advAutoStyleRewrite" type="checkbox" class="toggle">
+            </label>
+            <div class="field-row">
+              <label class="field">
+                <span data-i18n="adv.ellipsisMax">Max ellipses before cleanup (0 = off)</span>
+                <input id="advEllipsisMaxCount" type="number" class="field-input" min="0" max="10" step="1">
+              </label>
+              <label class="field">
+                <span data-i18n="adv.calmExcl">Exclamation softening threshold (0 = off)</span>
+                <input id="advCalmExclamationLimit" type="number" class="field-input" min="0" max="12" step="1">
+              </label>
+            </div>
+            <div class="field-row">
+              <label class="field">
+                <span data-i18n="adv.rewriteTemp">Rewrite temperature</span>
+                <input id="advRewriteTemperature" type="number" class="field-input" min="0.1" max="1.2" step="0.02">
+              </label>
+              <label class="field">
+                <span data-i18n="adv.ngramSize">Repetition N-gram detector (0 = off)</span>
+                <input id="advRepetitionNgramSize" type="number" class="field-input" min="0" max="10" step="1">
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- Prompts & Context -->
+        <section id="adv-tab-prompts" class="tab-panel adv-tab-panel">
+          <div class="section-card">
+            <div class="section-title" data-i18n="adv.contextTitle">Context Injection</div>
+            <label class="switch-row">
+              <span data-i18n="adv.injectTime">Inject current time, time-of-day & pause duration</span>
+              <input id="advInjectTemporalContext" type="checkbox" class="toggle">
+            </label>
+            <label class="switch-row">
+              <span data-i18n="adv.injectRoom">Inject current room state (outfit, accessory, items)</span>
+              <input id="advInjectRoomContext" type="checkbox" class="toggle">
+            </label>
+            <label class="field">
+              <span data-i18n="adv.visionMax">Max live attached images sent to Vision LLM</span>
+              <input id="advVisionMaxImages" type="number" class="field-input" min="0" max="6" step="1">
+            </label>
+          </div>
+
+          <div class="section-card">
+            <div class="section-title" data-i18n="adv.overridesTitle">System Rule Overrides (blank = built-in defaults)</div>
+            <label class="field">
+              <span data-i18n="adv.pureOverride">Pure messenger rule override</span>
+              <textarea id="advPureOverride" class="field-input" rows="4"></textarea>
+            </label>
+            <label class="field">
+              <span data-i18n="adv.actionOverride">Roleplay (*actions*) rule override</span>
+              <textarea id="advActionOverride" class="field-input" rows="4"></textarea>
+            </label>
+            <label class="field">
+              <span data-i18n="adv.shortDirOverride">Short length directive override</span>
+              <textarea id="advShortDirOverride" class="field-input" rows="2"></textarea>
+            </label>
+            <label class="field">
+              <span data-i18n="adv.longDirOverride">Long length directive override</span>
+              <textarea id="advLongDirOverride" class="field-input" rows="2"></textarea>
+            </label>
+          </div>
+        </section>
+
+        <div id="advStatusBox" class="info-box hidden"></div>
+      </div>
+
+      <div class="duplicates-footer">
+        <button id="resetAdvancedSettingsBtn" type="button" class="btn-ghost" data-i18n="adv.resetBtn">Reset to defaults</button>
+        <div class="form-actions compact">
+          <button id="cancelAdvancedSettingsBtn" type="button" class="btn-ghost" data-i18n="common.cancel">Cancel</button>
+          <button id="saveAdvancedSettingsBtn" type="button" class="btn-primary" data-i18n="adv.saveBtn">Apply & save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive HD Room Modal -->
+  <div id="roomModal" class="modal-backdrop hidden" aria-hidden="true">
+    <div class="modal-sheet room-sheet" role="dialog" aria-modal="true" aria-labelledby="roomTitle">
+      <header class="modal-header">
+        <div class="room-header-left">
+          <h2 id="roomTitle" data-i18n="room.title">Room</h2>
+          <span id="roomSaveIndicator" class="room-save-indicator"></span>
+        </div>
+        <div class="room-header-right">
+          <label class="room-react-toggle" title="Send reaction to chat">
+            <input id="roomAutoReactToggle" type="checkbox" checked>
+            <span data-i18n="room.toChat">To chat</span>
+          </label>
+          <button id="roomAskReactionBtn" class="btn-secondary btn-xs" type="button" disabled data-i18n="room.showBtn">React</button>
+          <button id="closeRoomBtn" class="icon-btn" type="button" data-i18n-aria="common.close" aria-label="Close">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="room-stage-wrap">
+        <div class="room-stage">
+          <canvas id="roomCanvas" width="1280" height="720" aria-label="Character room"></canvas>
+          <button id="roomZoomToggleBtn" class="room-zoom-btn" type="button" data-i18n="room.zoomIn">Close-up</button>
+        </div>
+        <div id="roomReactionBanner" class="room-reaction-banner hidden" role="status" aria-live="polite">
+          <div class="room-reaction-content">
+            <span id="roomReactionName" class="room-reaction-name"></span>
+            <span id="roomReactionText" class="room-reaction-text"></span>
+          </div>
+          <button id="roomReactionCloseBtn" class="room-reaction-close" type="button" data-i18n-aria="room.hideBanner" aria-label="Hide">×</button>
+        </div>
+      </div>
+
+      <nav class="tabs room-tabs" role="tablist">
+        <button type="button" class="tab-btn room-tab-btn active" data-room-tab="outfits" data-i18n="room.tabOutfits">Outfits</button>
+        <button type="button" class="tab-btn room-tab-btn" data-room-tab="layout" data-i18n="room.tabLayout">Layout</button>
+        <button type="button" class="tab-btn room-tab-btn" data-room-tab="interior" data-i18n="room.tabInterior">Interior</button>
+        <button type="button" class="tab-btn room-tab-btn" data-room-tab="customize" data-i18n="room.tabCustomize">Customize</button>
+      </nav>
+
+      <div id="roomControlsBody" class="modal-body room-controls-body"></div>
+    </div>
+  </div>
+
+  <!-- Memory Editor Modal -->
+  <div id="memoryEditorModal" class="modal-backdrop modal-nested hidden" aria-hidden="true">
+    <div class="modal-sheet modal-compact" role="dialog" aria-modal="true" aria-labelledby="memoryEditorTitle">
+      <header class="modal-header">
+        <h2 id="memoryEditorTitle" data-i18n="memEdit.title">Edit entry</h2>
+        <button id="closeMemoryEditorBtn" class="icon-btn" type="button" data-i18n-aria="common.close" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </header>
+      <div class="modal-body memory-editor-body">
+        <textarea id="memoryEditorTextarea" class="field-input memory-editor-textarea" rows="7" data-i18n-placeholder="memEdit.ph" placeholder="Enter memory text..."></textarea>
+        <div class="memory-editor-meta">
+          <span id="memoryEditorCounter" class="hint-text">0 / 400</span>
+        </div>
+        <div class="form-actions">
+          <button id="saveMemoryEditorBtn" type="button" class="btn-primary" data-i18n="common.save">Save</button>
+          <button id="cancelMemoryEditorBtn" type="button" class="btn-ghost" data-i18n="common.cancel">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Duplicates Cleaner Modal -->
+  <div id="duplicatesModal" class="modal-backdrop modal-nested hidden" aria-hidden="true">
+    <div class="modal-sheet duplicates-sheet" role="dialog" aria-modal="true" aria-labelledby="duplicatesTitle">
+      <header class="modal-header">
+        <h2 id="duplicatesTitle" data-i18n="dup.title">Duplicate memories</h2>
+        <button id="closeDuplicatesBtn" class="icon-btn" type="button" data-i18n-aria="common.close" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </header>
+      <div class="duplicates-toolbar">
+        <span id="duplicatesSubtitle" class="hint-text"></span>
+        <div class="form-actions compact">
+          <button id="selectRecommendedDupBtn" type="button" class="btn-ghost btn-xs" data-i18n="dup.selectRec">Select recommended</button>
+          <button id="clearDupSelectionBtn" type="button" class="btn-ghost btn-xs" data-i18n="dup.clearAll">Clear all</button>
+        </div>
+      </div>
+      <div id="duplicatesList" class="modal-body duplicates-list"></div>
+      <div class="duplicates-footer">
+        <button id="cancelDuplicatesBtn" type="button" class="btn-ghost" data-i18n="common.cancel">Cancel</button>
+        <button id="confirmDeleteDuplicatesBtn" type="button" class="btn-danger" disabled><span data-i18n="dup.deleteSelected">Delete selected</span> (0)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Image Lightbox -->
+  <div id="imageLightbox" class="image-lightbox hidden" aria-hidden="true">
+    <button id="closeLightboxBtn" type="button" class="lightbox-close" data-i18n-aria="common.close" aria-label="Close">×</button>
+    <img id="lightboxImg" src="" alt="Photo">
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
