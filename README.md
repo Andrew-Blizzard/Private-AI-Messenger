@@ -8,6 +8,22 @@
 
 A self-hosted, privacy-first AI companion messenger (PWA) for desktop and mobile. Everything — chats, long-term memory, uploaded room assets, and local LLM inference — stays strictly on your own computer.
 
+> [!TIP]
+> **Why Private AI Messenger instead of SillyTavern?**
+> Built to feel like a real private messenger (not a heavy RPG workbench): your AI **can message you first** on its own schedule, remembers conversations out of the box with **zero-setup SQLite + FTS5 long-term memory**, lives inside an **interactive 1280×720 HD room**, and **physically wipes deleted data from disk** — while keeping SillyTavern-style sampling sliders neatly tucked away in an optional modal.
+
+### Why Private AI Messenger vs SillyTavern?
+
+| Feature | Private AI Messenger | SillyTavern |
+|---|---|---|
+| **Proactive AI ("Heartbeat")** | Initiates chats on its own with quiet hours + private Web Push / `ntfy` / Telegram alerts (hidden preview by default) | Reply-only — stays silent until you message first |
+| **Long-Term Memory** | Built-in **SQLite + FTS5** out of the box: auto-summaries, permanent facts, mobile multiline editor & semantic duplicate cleaner | Requires external extensions, plugins, or separate vector DB setup |
+| **Mobile Experience** | Lightweight Telegram-like **PWA** designed for phones & Tailscale HTTPS; advanced sliders stay hidden in an optional modal | Heavy desktop-first RPG workbench interface |
+| **Interactive HD Room (1280×720)** | Built-in browser studio for outfits, accessories, draggable furniture & backgrounds — and the AI reacts to room changes | Static backgrounds & expression sprites |
+| **Privacy & Disk Wiping** | `PRAGMA secure_delete = ON`, FTS5 rebuild, `VACUUM`, WAL truncation, `127.0.0.1` binding & server-side PIN session revocation | Standard file storage |
+| **Isolated Chat Branches** | Fork from any message with completely isolated history, memory, and per-chat settings | Chat branching shares character/global setup |
+| **Setup & Live Config** | 1-click `.bat` launch + interactive terminal configurator (`[s]` settings, `[r]` live restart) | Manual YAML/config editing and restarts |
+
 ### What's New in BETA 0.2
 
 - **First-run language selection:** Fresh installations open a clean `EN / RU` picker before creating your starter character (or jumping straight to creating your own).
@@ -100,6 +116,22 @@ AI coding assistants were used during development of this project.
 ## Русский
 
 Приватный локальный ИИ-мессенджер (PWA) для ПК и телефона. Всё — переписки, долговременная память, загруженные картинки комнаты и инференс модели — хранится и работает строго на твоём компьютере.
+
+> [!TIP]
+> **Почему Private AI Messenger, а не SillyTavern?**
+> Создан как настоящий приватный мессенджер (а не перегруженный RPG-комбайн): модель **сама может написать тебе первой** по расписанию, запоминает переписки из коробки благодаря **встроенной памяти SQLite + FTS5 без плагинов**, живёт в **интерактивной 1280×720 HD-комнате** и **физически затирает удалённые данные с диска** — при этом все тонкие ползунки сэмплинга как в SillyTavern аккуратно спрятаны в отдельном окне.
+
+### Чем Private AI Messenger отличается от SillyTavern?
+
+| Возможность | Private AI Messenger | SillyTavern |
+|---|---|---|
+| **Инициативный ИИ («Пульс»)** | Сам пишет первым по расписанию с тихими часами и приватными уведомлениями Web Push / `ntfy` / Telegram (со скрытым текстом по умолчанию) | Только отвечает — молчит, пока не напишешь первым |
+| **Долговременная память** | Встроенный **SQLite + FTS5** из коробки: автовыжимки, постоянные факты, многострочный редактор для телефона и очиститель дубликатов | Требует отдельных расширений, плагинов или векторных БД |
+| **Удобство на телефоне** | Лёгкий **PWA-мессенджер** в духе Telegram (под Tailscale HTTPS), а продвинутые ползунки спрятаны в опциональном окне | Тяжёлый десктопный интерфейс RPG-студии |
+| **Интерактивная HD-комната (1280×720)** | Встроенная мастерская в браузере: наряды, аксессуары, перетаскиваемая мебель и фоны — персонаж видит изменения и реагирует на них | Статичные фоны и спрайты эмоций |
+| **Приватность и затирание с диска** | `PRAGMA secure_delete = ON`, пересборка FTS5, `VACUUM`, усечение WAL, привязка к `127.0.0.1` и серверный отзыв PIN-сессий | Обычное хранение файлов |
+| **Изолированные копии чатов** | Копия с любого сообщения с полностью изолированной историей, памятью и настройками чата | Ветки делят общую конфигурацию персонажа |
+| **Простой запуск и живой конфиг** | Запуск через `.bat` + меню настроек прямо в терминале (`[s]` настройки, `[r]` перезапуск на лету) | Ручная правка YAML/конфигов и перезапуски |
 
 ### Что нового в BETA 0.2
 
