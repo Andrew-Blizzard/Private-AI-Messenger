@@ -31,6 +31,30 @@
     </form>
   </div>
 
+  <!-- First-run language selection overlay (shown when database has 0 characters) -->
+  <div id="onboardingOverlay" class="pin-overlay hidden" aria-hidden="true">
+    <div class="pin-card onboarding-card" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle">
+      <span class="version-pill">BETA 0.2</span>
+      <h1 id="onboardingTitle">Choose your language / Выберите язык</h1>
+      <p id="onboardingSubtitle" class="onboard-subtitle" data-i18n="onboard.subtitle">Your starter character, persona, speech rules, and first message will be created in the selected language.</p>
+      <div class="onboard-lang-grid">
+        <button type="button" class="onboard-lang-btn active" data-onboard-lang="en">
+          <span class="onboard-lang-code">EN</span>
+          <span class="onboard-lang-label">English</span>
+        </button>
+        <button type="button" class="onboard-lang-btn" data-onboard-lang="ru">
+          <span class="onboard-lang-code">RU</span>
+          <span class="onboard-lang-label">Русский</span>
+        </button>
+      </div>
+      <div class="onboard-actions">
+        <button id="onboardStarterBtn" type="button" class="btn-primary full-width" data-i18n="onboard.startStarter">Start with Lera</button>
+        <button id="onboardCustomBtn" type="button" class="btn-secondary full-width" data-i18n="onboard.startCustom">Create my own character</button>
+      </div>
+      <div id="onboardingError" class="pin-error hidden"></div>
+    </div>
+  </div>
+
   <!-- Main Messenger Shell -->
   <div id="app" class="app-shell view-chat">
     <!-- Left Sidebar (Chat List + Language Switch) -->
@@ -55,7 +79,7 @@
       </header>
       <div id="chatList" class="chat-list"></div>
       <div class="sidebar-footer">
-        <span class="version-pill">BETA 0.1</span>
+        <span class="version-pill">BETA 0.2</span>
       </div>
     </aside>
 
@@ -1018,6 +1042,16 @@
       <div class="room-stage-wrap">
         <div class="room-stage">
           <canvas id="roomCanvas" width="1280" height="720" aria-label="Character room"></canvas>
+          <div id="roomEmptyOverlay" class="room-empty-overlay hidden">
+            <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 10.5L12 3l9 7.5"></path>
+              <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
+              <path d="M9.5 21v-6h5v6"></path>
+            </svg>
+            <div class="room-empty-title" data-i18n="room.emptyTitle">Room is empty</div>
+            <div class="room-empty-desc" data-i18n="room.emptyDesc">Upload your character sprites, furniture, and room background with built-in size guides.</div>
+            <button id="roomEmptyCreateBtn" type="button" class="btn-primary" data-i18n="room.createBtn">+ Create Room</button>
+          </div>
           <button id="roomZoomToggleBtn" class="room-zoom-btn" type="button" data-i18n="room.zoomIn">Close-up</button>
         </div>
         <div id="roomReactionBanner" class="room-reaction-banner hidden" role="status" aria-live="polite">

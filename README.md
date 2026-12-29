@@ -1,4 +1,4 @@
-# Private AI Messenger — BETA 0.1
+# Private AI Messenger — BETA 0.2
 
 [English](#english) | [Русский](#русский)
 
@@ -7,6 +7,13 @@
 ## English
 
 A self-hosted, privacy-first AI companion messenger (PWA) for desktop and mobile. Everything — chats, long-term memory, uploaded room assets, and local LLM inference — stays strictly on your own computer.
+
+### What's New in BETA 0.2
+
+- **First-run language selection:** Fresh installations open a clean `EN / RU` picker before creating your starter character (or jumping straight to creating your own).
+- **Gender-neutral default speech rules:** Removed gendered phrasing from built-in default rules so any character fits naturally.
+- **100% English-safe prompts & memory:** All system rules, heartbeat decisions, room context/reactions, memory summarization, bootstrap memory, and duplicate detection automatically adapt to English or Russian — no English-word ban for English characters.
+- **Clean empty-first room studio:** Removed all hardcoded preset character assets; new rooms start completely empty with a prominent **`+ Create Room`** button leading directly to the **Customize** studio with pixel-size guides (`512×768`, `256×256`, `1280×720`).
 
 ### Features
 
@@ -93,6 +100,13 @@ AI coding assistants were used during development of this project.
 ## Русский
 
 Приватный локальный ИИ-мессенджер (PWA) для ПК и телефона. Всё — переписки, долговременная память, загруженные картинки комнаты и инференс модели — хранится и работает строго на твоём компьютере.
+
+### Что нового в BETA 0.2
+
+- **Выбор языка при первом запуске:** чистая установка открывает экран выбора `EN / RU` до создания стартового персонажа (или сразу переходит к созданию своего).
+- **Нейтральные по полу правила речи:** из стандартного системного промпта убраны привязки к полу, чтобы он подходил для любого персонажа.
+- **Полная поддержка английских промптов и памяти:** системные правила, пульс, контекст/реакции комнаты, выжимки памяти, стартовая память и поиск дубликатов автоматически работают на английском или русском — никакого запрета английских слов для англоязычных персонажей.
+- **Чистая пустая комната по умолчанию:** убраны все встроенные пресет-ассеты; комната открывается пустой с кнопкой **`+ Создать комнату`**, ведущей прямо в **Мастерскую** с подсказками размеров (`512×768`, `256×256`, `1280×720`).
 
 ### Возможности
 

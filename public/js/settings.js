@@ -761,6 +761,7 @@ export function initSettingsModal({ getActiveCharacterId, onDataChanged, showToa
       heartbeatEnabled: charHeartbeatEnabled.checked,
       avatarColor: draftAvatarColor,
       avatarUrl: draftAvatarUrl,
+      language: getLang(),
     };
 
     try {

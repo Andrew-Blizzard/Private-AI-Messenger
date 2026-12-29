@@ -95,7 +95,7 @@ if not errorlevel 1 (
 )
 
 echo ======================================================
-echo   KoboldCpp Launcher — Private AI Messenger (BETA 0.1)
+echo   KoboldCpp Launcher — Private AI Messenger (BETA 0.2)
 echo ======================================================
 echo   EXE:     %KOBOLD_EXE%
 echo   MODEL:   %MODEL_PATH%

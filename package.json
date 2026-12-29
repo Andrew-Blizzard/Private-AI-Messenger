@@ -1,6 +1,6 @@
 {
   "name": "private-ai-messenger",
-  "version": "0.1.0-beta.1",
+  "version": "0.2.0-beta.1",
   "private": true,
   "description": "Self-hosted private AI messenger (PWA) with local LLM support, long-term SQLite/FTS5 memory, SillyTavern-style advanced settings, interactive customizable room, and Tailscale HTTPS security.",
   "type": "module",

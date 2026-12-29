@@ -35,7 +35,7 @@ if not exist "public\icons\icon-192.png" (
 )
 
 chcp 65001 >nul
-echo Starting Private AI Messenger (BETA 0.1)...
+echo Starting Private AI Messenger (BETA 0.2)...
 node --no-warnings=ExperimentalWarning server/index.js
 if errorlevel 1 (
   echo.

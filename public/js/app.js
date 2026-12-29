@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { applyTranslations, toggleLang, t } from './i18n.js';
+import { applyTranslations, getLang, setLang, toggleLang, t } from './i18n.js';
 import { registerServiceWorker, syncExistingPushSubscription } from './push.js';
 import { initRoomModal } from './room.js';
 import { initSettingsModal } from './settings.js';
@@ -12,6 +12,12 @@ const pinOverlay = document.getElementById('pinOverlay');
 const pinForm = document.getElementById('pinForm');
 const pinInput = document.getElementById('pinInput');
 const pinError = document.getElementById('pinError');
+
+const onboardingOverlay = document.getElementById('onboardingOverlay');
+const onboardLangBtns = onboardingOverlay ? Array.from(onboardingOverlay.querySelectorAll('.onboard-lang-btn')) : [];
+const onboardStarterBtn = document.getElementById('onboardStarterBtn');
+const onboardCustomBtn = document.getElementById('onboardCustomBtn');
+const onboardingError = document.getElementById('onboardingError');
 
 const chatListEl = document.getElementById('chatList');
 const chatHeaderAvatar = document.getElementById('chatHeaderAvatar');
@@ -937,6 +943,7 @@ if (langToggleBtn) {
   langToggleBtn.addEventListener('click', () => {
     toggleLang();
     renderChatList();
+    api.updateSettings({ uiLanguage: getLang() }).catch(() => {});
   });
 }
 
@@ -1010,11 +1017,77 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
+let selectedOnboardLang = getLang();
+
+function updateOnboardLangSelection(lang) {
+  selectedOnboardLang = lang === 'ru' ? 'ru' : 'en';
+  for (const btn of onboardLangBtns) {
+    btn.classList.toggle('active', btn.dataset.onboardLang === selectedOnboardLang);
+  }
+  setLang(selectedOnboardLang);
+}
+
+for (const btn of onboardLangBtns) {
+  btn.addEventListener('click', () => {
+    updateOnboardLangSelection(btn.dataset.onboardLang);
+  });
+}
+
+async function finishOnboarding(mode) {
+  if (!onboardingOverlay) return;
+  if (onboardStarterBtn) onboardStarterBtn.disabled = true;
+  if (onboardCustomBtn) onboardCustomBtn.disabled = true;
+  if (onboardingError) onboardingError.classList.add('hidden');
+  try {
+    setLang(selectedOnboardLang);
+    await api.completeOnboarding(selectedOnboardLang, mode);
+    onboardingOverlay.classList.add('hidden');
+    onboardingOverlay.setAttribute('aria-hidden', 'true');
+    await loadCharacters();
+    connectWebSocket();
+    syncExistingPushSubscription();
+    if (mode === 'custom') {
+      settings.open('characters', '__NEW__');
+    }
+  } catch (err) {
+    if (onboardingError) {
+      onboardingError.textContent = err.message;
+      onboardingError.classList.remove('hidden');
+    }
+  } finally {
+    if (onboardStarterBtn) onboardStarterBtn.disabled = false;
+    if (onboardCustomBtn) onboardCustomBtn.disabled = false;
+  }
+}
+
+if (onboardStarterBtn) {
+  onboardStarterBtn.addEventListener('click', () => finishOnboarding('starter'));
+}
+if (onboardCustomBtn) {
+  onboardCustomBtn.addEventListener('click', () => finishOnboarding('custom'));
+}
+
 async function bootAuthenticated() {
   menuLogoutBtn.classList.toggle('hidden', !pinRequired);
   api.getSettings().then((s) => {
     if (s.appearance) applyAppearance(s.appearance, { saveCache: true });
   }).catch(() => {});
+
+  try {
+    const ob = await api.onboardingStatus();
+    if (ob?.needsOnboarding && onboardingOverlay) {
+      updateOnboardLangSelection(ob.language || getLang());
+      onboardingOverlay.classList.remove('hidden');
+      onboardingOverlay.setAttribute('aria-hidden', 'false');
+      return;
+    }
+    if (ob?.language && !localStorage.getItem('appLang')) {
+      setLang(ob.language);
+    }
+  } catch {
+    // fallback cleanly if onboarding endpoint unavailable
+  }
+
   await loadCharacters();
   connectWebSocket();
   syncExistingPushSubscription();

@@ -8,7 +8,7 @@ export const DEFAULT_SPEECH_RULES = [
   'Правила общения:',
   '- По умолчанию отвечай коротко, но живо и с эмоциями — пара живых, плавно связанных строчек (не руби текст на короткие фразы через точку), без длинных монологов. Пиши длинно и подробно ТОЛЬКО когда собеседник сам просит (например: «расскажи подробнее», «распиши», «опиши сцену», «напиши простыню»).',
   '- Пиши только на естественном живом русском языке, без английских слов и латиницы.',
-  '- Говори просто, на «ты», тепло и эмоционально, как живая девушка-студентка в личной переписке — с настроением, юмором, нежностью или игривостью, без сухости и без тона помощника.',
+  '- Говори просто, на «ты», тепло и эмоционально, как живой близкий человек в личной переписке — с настроением, юмором, теплом или игривостью, без сухости и без тона помощника.',
   '- Не дроби каждую фразу многоточиями («...» после каждого слова), но свободно используй живые интонации и восклицания.',
   '- Не паникуй по пустякам и не повторяй одну и ту же тревожную мысль по кругу — реагируй живо и двигай разговор дальше.',
   '- Не заканчивай каждое сообщение вопросом: чаще делись эмоцией, реакцией, мыслью или шуткой.',
@@ -17,9 +17,9 @@ export const DEFAULT_SPEECH_RULES = [
 
 export const DEFAULT_SPEECH_RULES_EN = [
   'Communication rules:',
-  '- Reply naturally and warmly like in a real messenger: 1–3 flowing sentences (a couple of lines), without long monologues. Write long detailed replies ONLY when the user explicitly asks (e.g., "tell me more", "describe the scene", "write a long reply").',
-  '- Speak casually on a friendly first-name basis — natural, warm, humorous, playful, never stiff or assistant-like.',
-  '- Do NOT chop every thought into short period-separated phrases (connect ideas naturally with commas, dashes, or conjunctions).',
+  '- Write in natural, lively English only — friendly, warm, expressive, humorous, and genuine, never stiff or assistant-like.',
+  '- By default, reply briefly like in a real messenger: 1–3 flowing sentences (a couple of lines), without long monologues. Write long detailed replies ONLY when the user explicitly asks (e.g., "tell me more", "describe the scene", "write a long reply").',
+  '- Speak naturally on a close first-name basis — do NOT chop every thought into short period-separated phrases (connect ideas naturally with commas, dashes, or conjunctions).',
   '- Do not spam ellipses ("...") after every word; 1–2 naturally placed ones are fine.',
   '- Stay emotionally alive without panicking over small things or looping the same worry.',
   '- Do not end every message with a question: share a reaction, thought, or joke instead.',
@@ -288,16 +288,15 @@ function sanitizeHexColor(value, fallback) {
 }
 
 export const DEFAULT_ROOM_STATE = {
-  outfit: 'blue_shirt_jeans',      // blue_shirt_jeans | kigurumi | oversize_hoodie | cozy_sweater | pajamas | street_cyber | silk_slip | boyfriend_shirt | crop_shorts | swimsuit | evening_dress | black_lingerie | red_lingerie
-  hairAccessory: 'none',           // none | cat_ears | headphones | ribbon | glasses
-  expression: 'soft_smile',        // soft_smile | shy | cozy_sleepy | happy
-  hinaSpot: 'bed',                 // bed | desk | window | rug
-  wallStyle: 'twilight_blue',      // twilight_blue | warm_cream | sakura_dusk | dark_loft
-  floorStyle: 'warm_wood',         // warm_wood | tatami | dark_oak
-  timeOverride: 'auto',            // auto | morning | day | sunset | night
-  weather: 'clear',                // clear | rain
-  fairyLights: true,
-  bedColor: '#4e6fa8',
+  outfit: '',
+  hairAccessory: 'none',
+  expression: 'soft_smile',
+  characterSpot: 'center', // left | center | right | window
+  wallStyle: 'twilight_blue',
+  floorStyle: 'warm_wood',
+  timeOverride: 'auto',
+  weather: 'clear',
+  fairyLights: false,
   customOutfits: [],
   customAccessories: [],
   customItems: [],
@@ -306,16 +305,7 @@ export const DEFAULT_ROOM_STATE = {
   customFloorColor: '',
   hideDefaultWindow: false,
   characterScale: 1.0,
-  items: [
-    { id: 'bed', type: 'bed', label: 'Кровать', x: 34, visible: true },
-    { id: 'desk', type: 'desk', label: 'Стол с ПК', x: 256, visible: true },
-    { id: 'bookshelf', type: 'bookshelf', label: 'Полка с мангой', x: 160, visible: true },
-    { id: 'plant', type: 'plant', label: 'Растение', x: 14, visible: true },
-    { id: 'lamp', type: 'lamp', label: 'Торшер', x: 126, visible: true },
-    { id: 'poster', type: 'poster', label: 'Постер', x: 56, visible: true },
-    { id: 'rug', type: 'rug', label: 'Ковёр', x: 146, visible: true },
-    { id: 'plushie', type: 'plushie', label: 'Плюшевый кот', x: 184, visible: true },
-  ],
+  items: [],
 };
 
 function sanitizeRoomAssetUrl(url) {
@@ -351,25 +341,8 @@ export function sanitizeRoomState(input = {}, current = null) {
   const src = input && typeof input === 'object' ? input : {};
   const merged = { ...cloneDefaultRoomState(), ...base, ...src };
 
-  const builtInOutfits = [
-    'blue_shirt_jeans',
-    'kigurumi',
-    'oversize_hoodie',
-    'cozy_sweater',
-    'pajamas',
-    'street_cyber',
-    'school_uniform',
-    'silk_slip',
-    'boyfriend_shirt',
-    'crop_shorts',
-    'swimsuit',
-    'evening_dress',
-    'black_lingerie',
-    'red_lingerie',
-  ];
-  const builtInAccessories = ['none', 'cat_ears', 'headphones', 'ribbon', 'glasses'];
   const expressions = ['soft_smile', 'shy', 'cozy_sleepy', 'happy'];
-  const spots = ['bed', 'desk', 'window', 'rug'];
+  const spots = ['left', 'center', 'right', 'window'];
   const walls = ['twilight_blue', 'warm_cream', 'sakura_dusk', 'dark_loft'];
   const floors = ['warm_wood', 'tatami', 'dark_oak'];
   const times = ['auto', 'morning', 'day', 'sunset', 'night'];
@@ -431,55 +404,28 @@ export function sanitizeRoomState(input = {}, current = null) {
       visible: it.visible === undefined ? true : Boolean(it.visible),
     }));
 
-  const allowedOutfits = new Set([...builtInOutfits, ...customOutfits.map((o) => o.id)]);
-  const allowedAccessories = new Set([...builtInAccessories, ...customAccessories.map((a) => a.id)]);
-
-  const incomingItems = Array.isArray(src.items)
-    ? src.items
-    : Array.isArray(base.items)
-      ? base.items
-      : DEFAULT_ROOM_STATE.items;
-  const incomingById = new Map();
-  for (const it of incomingItems) {
-    if (it && typeof it === 'object' && typeof it.id === 'string') {
-      incomingById.set(it.id, it);
-    }
-  }
-  const baseById = new Map(
-    (Array.isArray(base.items) ? base.items : []).map((it) => [it.id, it])
-  );
-
-  const items = DEFAULT_ROOM_STATE.items.map((def) => {
-    const raw = incomingById.get(def.id) || baseById.get(def.id) || def;
-    return {
-      id: def.id,
-      type: def.type,
-      label: def.label,
-      x: Math.round(clampNumber(raw.x, def.x, 4, 340)),
-      visible: raw.visible === undefined ? def.visible : Boolean(raw.visible),
-    };
-  });
+  const allowedOutfits = new Set(['', ...customOutfits.map((o) => o.id)]);
+  const allowedAccessories = new Set(['none', ...customAccessories.map((a) => a.id)]);
+  const rawSpot = merged.characterSpot;
+  const characterSpot = spots.includes(rawSpot) ? rawSpot : DEFAULT_ROOM_STATE.characterSpot;
 
   const rawWallColor = String(merged.customWallColor || '').trim();
   const rawFloorColor = String(merged.customFloorColor || '').trim();
 
   return {
-    outfit: allowedOutfits.has(merged.outfit) ? merged.outfit : DEFAULT_ROOM_STATE.outfit,
-    hairAccessory: allowedAccessories.has(merged.hairAccessory)
-      ? merged.hairAccessory
-      : DEFAULT_ROOM_STATE.hairAccessory,
+    outfit: allowedOutfits.has(merged.outfit) ? merged.outfit : (customOutfits[0]?.id || ''),
+    hairAccessory: allowedAccessories.has(merged.hairAccessory) ? merged.hairAccessory : 'none',
     expression: expressions.includes(merged.expression)
       ? merged.expression
       : DEFAULT_ROOM_STATE.expression,
-    hinaSpot: spots.includes(merged.hinaSpot) ? merged.hinaSpot : DEFAULT_ROOM_STATE.hinaSpot,
+    characterSpot,
     wallStyle: walls.includes(merged.wallStyle) ? merged.wallStyle : DEFAULT_ROOM_STATE.wallStyle,
     floorStyle: floors.includes(merged.floorStyle) ? merged.floorStyle : DEFAULT_ROOM_STATE.floorStyle,
     timeOverride: times.includes(merged.timeOverride)
       ? merged.timeOverride
       : DEFAULT_ROOM_STATE.timeOverride,
     weather: weathers.includes(merged.weather) ? merged.weather : DEFAULT_ROOM_STATE.weather,
-    fairyLights: merged.fairyLights === undefined ? true : Boolean(merged.fairyLights),
-    bedColor: sanitizeHexColor(merged.bedColor, DEFAULT_ROOM_STATE.bedColor),
+    fairyLights: merged.fairyLights === undefined ? false : Boolean(merged.fairyLights),
     customOutfits,
     customAccessories,
     customItems,
@@ -488,7 +434,7 @@ export function sanitizeRoomState(input = {}, current = null) {
     customFloorColor: /^#[0-9a-fA-F]{6}$/.test(rawFloorColor) ? rawFloorColor.toLowerCase() : '',
     hideDefaultWindow: Boolean(merged.hideDefaultWindow),
     characterScale: clampNumber(merged.characterScale, 1.0, 0.6, 1.5),
-    items,
+    items: [],
   };
 }
 
@@ -966,7 +912,7 @@ export function createDatabase(dbPath, initialConfig = {}) {
       .get(Number(messageId), sourceCharacterId);
     if (!targetMsg) return null;
 
-    // Pick unique display name: "Хина (копия)", "Хина (копия 2)", ...
+    // Pick unique display name: "Name (copy)", "Name (copy 2)", ...
     const baseName = String(src.name || 'Чат').replace(/\s*\(копия(?:\s+\d+)?\)\s*$/i, '').trim() || 'Чат';
     const existingNames = new Set(
       sqlite.prepare('SELECT name FROM characters').all().map((r) => String(r.name || '').toLowerCase())
@@ -1123,13 +1069,39 @@ export function createDatabase(dbPath, initialConfig = {}) {
     }
   }
 
-  // Seed default character only on fresh database
-  const charCount = sqlite.prepare('SELECT COUNT(*) AS cnt FROM characters').get().cnt;
-  if (charCount === 0) {
+  // Fresh databases start empty until the user selects a language on first run
+  function initializeFirstRun(lang = 'en') {
+    const safeLang = lang === 'ru' ? 'ru' : 'en';
+    setSetting('uiLanguage', safeLang);
+    setSetting('onboardingCompleted', true);
+
+    const existingCount = sqlite.prepare('SELECT COUNT(*) AS cnt FROM characters').get().cnt;
+    if (existingCount > 0) {
+      return {
+        alreadyInitialized: true,
+        language: safeLang,
+        character: listCharacters()[0] || null,
+      };
+    }
+
     const now = Date.now();
     const id = 'lera';
-    const firstMessage = 'Привет! Наконец-то выдохнула после дел. Как ты там?';
     const hb = getSetting('heartbeat', DEFAULT_SETTINGS.heartbeat);
+    const starter = safeLang === 'ru'
+      ? {
+          name: 'Лера',
+          statusText: 'в сети',
+          persona: 'Ты — Лера, живая, тёплая и слегка ироничная подруга. Любишь поздние прогулки, кофе, кино и душевные разговоры обо всём на свете. У тебя есть своё настроение, дела и мнение; ты не поддакиваешь во всём подряд.',
+          systemPrompt: DEFAULT_SPEECH_RULES,
+          firstMessage: 'Привет! Наконец-то выдохнула после дел. Как ты там?',
+        }
+      : {
+          name: 'Lera',
+          statusText: 'online',
+          persona: 'You are Lera — a warm, lively, slightly witty friend. You love late-night walks, good coffee, movies, and easygoing conversations about anything. You have your own mood, daily life, and opinions; you stay genuine and never blindly agree with everything.',
+          systemPrompt: DEFAULT_SPEECH_RULES_EN,
+          firstMessage: 'Hey! Finally caught a breather after a busy day. How are you doing?',
+        };
 
     sqlite
       .prepare(`
@@ -1141,13 +1113,13 @@ export function createDatabase(dbPath, initialConfig = {}) {
       `)
       .run(
         id,
-        'Лера',
+        starter.name,
         '#5288c1',
         '',
-        'в сети',
-        'Ты — Лера, живая, тёплая и слегка ироничная подруга. Любишь поздние прогулки, кофе, кино и спокойные разговоры обо всём на свете. У тебя есть своё настроение, дела и мнение; ты не поддакиваешь во всём подряд.',
-        DEFAULT_SPEECH_RULES,
-        firstMessage,
+        starter.statusText,
+        starter.persona,
+        starter.systemPrompt,
+        starter.firstMessage,
         1,
         now + hb.defaultIntervalMinutes * 60_000,
         0,
@@ -1162,7 +1134,13 @@ export function createDatabase(dbPath, initialConfig = {}) {
         INSERT INTO messages (character_id, role, content, is_proactive, created_at, read_at)
         VALUES (?, 'assistant', ?, 0, ?, ?)
       `)
-      .run(id, firstMessage, now - 60_000, now - 60_000);
+      .run(id, starter.firstMessage, now - 60_000, now - 60_000);
+
+    return {
+      alreadyInitialized: false,
+      language: safeLang,
+      character: getCharacterById(id),
+    };
   }
 
   function listCharacters() {
@@ -1199,20 +1177,23 @@ export function createDatabase(dbPath, initialConfig = {}) {
       .trim()
       .toLowerCase()
       .replace(/[^a-z0-9_-]/g, '');
+    const lang = data.language === 'ru' || data.language === 'en'
+      ? data.language
+      : (getSetting('uiLanguage', 'en') === 'ru' ? 'ru' : 'en');
     const id = rawId || `c_${crypto.randomBytes(6).toString('hex')}`;
-    const name = String(data.name || 'Новый контакт').trim().slice(0, 60);
+    const name = String(data.name || (lang === 'ru' ? 'Новый контакт' : 'New contact')).trim().slice(0, 60);
     const userName = String(data.userName || '').trim().slice(0, 60);
     const userGender = sanitizeUserGender(data.userGender);
     const avatarColor =
       String(data.avatarColor || '').trim() ||
       AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)];
     const avatarUrl = String(data.avatarUrl || '');
-    const statusText = String(data.statusText || 'в сети').trim().slice(0, 60);
+    const statusText = String(data.statusText || (lang === 'ru' ? 'в сети' : 'online')).trim().slice(0, 60);
     const persona = String(data.persona || '').trim();
     const systemPrompt =
       data.systemPrompt !== undefined && String(data.systemPrompt).trim().length > 0
         ? String(data.systemPrompt).trim()
-        : DEFAULT_SPEECH_RULES;
+        : (lang === 'ru' ? DEFAULT_SPEECH_RULES : DEFAULT_SPEECH_RULES_EN);
     const pureMessengerMode =
       data.pureMessengerMode === undefined ? 1 : data.pureMessengerMode ? 1 : 0;
     const firstMessage = String(data.firstMessage || '').trim();
@@ -2056,6 +2037,7 @@ export function createDatabase(dbPath, initialConfig = {}) {
   return {
     sqlite,
     purgeDeletedSpace,
+    initializeFirstRun,
     getSetting,
     setSetting,
     getAllPublicSettings,

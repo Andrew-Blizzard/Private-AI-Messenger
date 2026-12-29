@@ -411,13 +411,47 @@ async function postChatCompletion(llmConfig, messages, extraOptions = {}) {
   return String(content);
 }
 
+export const PURE_MESSENGER_RULE_EN = [
+  'Pure messenger mode:',
+  '- Write only direct first-person speech, like a warm, natural friend texting in a chat app.',
+  '- Never write actions in asterisks (*smiles*, *sighs*, etc.) and never describe yourself in third person.',
+  '- Show genuine emotion naturally through tone, warmth, humor, laughter, playfulness, surprise, or light teasing — never sound flat or robotic.',
+  '- Do NOT chop text into short period-separated phrases (connect ideas naturally with commas, dashes, conjunctions, or line breaks).',
+  '- Do not spam ellipses ("...") after every word; 1–2 naturally placed ones are fine.',
+  '- Do not wrap your own speech in quotation marks ("...").',
+  '- Do not loop the same anxious worries or apologies repeatedly — keep the conversation moving naturally.',
+].join('\n');
+
+export const ROLEPLAY_ACTION_STYLE_RULE_EN = [
+  'Chat style:',
+  '- Respond directly and specifically to what the user just said — avoid vague filler lines.',
+  '- Usually write 1–2 short natural paragraphs (go longer only when explicitly asked to describe a scene or write in detail).',
+  '- Combine spoken dialogue in quotes ("...") with brief vivid actions in asterisks (*...*).',
+  '- Do not use Unicode emojis.',
+  '- Show genuine emotions naturally without looping the same anxious worries or apologies.',
+].join('\n');
+
+export function detectCharacterLanguage(character = {}, lastUserText = '') {
+  const sample = [
+    character?.persona || '',
+    character?.systemPrompt || '',
+    character?.firstMessage || '',
+    lastUserText || '',
+  ].join(' ');
+  const cyrillic = (sample.match(/[А-Яа-яЁё]/g) || []).length;
+  const latin = (sample.match(/[A-Za-z]/g) || []).length;
+  if (cyrillic === 0) return 'en';
+  if (latin > cyrillic * 2 && cyrillic < 6) return 'en';
+  return 'ru';
+}
+
 export const PURE_MESSENGER_RULE = [
   'Режим чистого мессенджера:',
-  '- Пиши только прямую речь от первого лица на «ты», как живая, тёплая девушка в личной переписке.',
-  '- Никогда не пиши действия в звёздочках (*улыбнулась*, *вздохнула* и т.п.) и не описывай себя в третьем лице.',
-  '- Передавай эмоции живо и естественно: через интонацию, тепло, нежность, смех («ахах», «хаха»), шутки, флирт, удивление, восклицания или лёгкое смущение — не пиши сухо, плоско и телеграфно.',
+  '- Пиши только прямую речь от первого лица на «ты», как живой, тёплый собеседник в личной переписке.',
+  '- Никогда не пиши действия в звёздочках (*улыбка*, *вздох* и т.п.) и не описывай себя в третьем лице.',
+  '- Передавай эмоции живо и естественно: через интонацию, тепло, юмор, смех («ахах», «хаха»), лёгкое подтрунивание, удивление или восклицания — не пиши сухо, плоско и телеграфно.',
   '- НЕ руби текст на короткие отрывистые фразы через точку (плохо: «Привет. Сижу дома. Пью чай. Скучаю.»). Связывай мысли плавно запятыми, тире («—»), союзами («и», «а», «но», «просто») или живым переносом строки; в короткой непринуждённой реплике не обязательно ставить точку в конце.',
-  '- Пример живого стиля: «ой, привет! я тут как раз чай заварила, сижу у окна и о тебе думала — а ты уже освободился?»',
+  '- Пример живого стиля: «ой, привет! как раз чай себе завариваю и думаю о тебе — ты уже освободился?»',
   '- Не ставь многоточие «...» после каждого слова (1–2 многоточия к месту — нормально, но не дроби ими всю фразу).',
   '- Не бери свои слова в кавычки ("..." или «...»).',
   '- Не повторяй одни и те же тревожные переживания и извинения подряд — реагируй живо и двигай диалог дальше.',
@@ -430,7 +464,7 @@ export const ROLEPLAY_ACTION_STYLE_RULE = [
   '- Сочетай прямую речь в кавычках ("...") и короткие живые действия в звёздочках (*...*). Не ставь скобки ")" внутри *...*.',
   '- Не используй эмодзи и смайлы-картинки (😊, 😉, ✨ и т.п.).',
   '- Передавай эмоции живо и естественно, но не зацикливайся на одних и тех же тревожных переживаниях и извинениях из прошлых сообщений.',
-  '- Никогда не повторяй предложения и обороты из прошлых ответов и всегда называй себя правильно — Хина (не «Хин» и не «Хино»).',
+  '- Никогда не повторяй предложения и обороты из прошлых ответов.',
 ].join('\n');
 
 const AI_SLOP_PATTERNS = [
@@ -488,7 +522,7 @@ export function cleanPureMessengerReply(text, characterName = '') {
   if (!text) return '';
   let out = stripThinkingTags(text);
 
-  // Strip optional leading speaker prefix like "Хина:" or "Girl:"
+  // Strip optional leading speaker prefix like "Name:"
   if (characterName) {
     const prefixRe = new RegExp(`^\\s*${escapeRegExp(characterName)}\\s*:\\s*`, 'i');
     out = out.replace(prefixRe, '');
@@ -898,20 +932,23 @@ export function detectReplyIssues(reply, lastUserText = '', character = {}, rece
   const issues = [];
   if (!reply) return issues;
 
+  const isEn = detectCharacterLanguage(character, lastUserText) === 'en';
   const withoutUrls = String(reply).replace(/https?:\/\/\S+/gi, ' ');
   const allowedLatin = extractAllowedLatinTokens(lastUserText, character);
 
-  // Mixed Cyrillic+Latin word (e.g. "ненormalной")
-  const mixedTokens = withoutUrls.match(/[А-Яа-яЁё]+[A-Za-z]+|[A-Za-z]+[А-Яа-яЁё]+/g) || [];
-  if (mixedTokens.length > 0) {
-    issues.push(`mixed_script:${mixedTokens.slice(0, 3).join(',')}`);
-  }
+  if (!isEn) {
+    // Mixed Cyrillic+Latin word (e.g. "ненormalной")
+    const mixedTokens = withoutUrls.match(/[А-Яа-яЁё]+[A-Za-z]+|[A-Za-z]+[А-Яа-яЁё]+/g) || [];
+    if (mixedTokens.length > 0) {
+      issues.push(`mixed_script:${mixedTokens.slice(0, 3).join(',')}`);
+    }
 
-  // Stray English words (length >= 2) not present in user's prompt or nicknames
-  const latinWords = withoutUrls.match(/(?<![А-Яа-яЁёA-Za-z0-9_])[A-Za-z][A-Za-z0-9_-]+(?![А-Яа-яЁёA-Za-z0-9_])/g) || [];
-  const strayLatin = latinWords.filter((w) => !allowedLatin.has(w.toLowerCase()));
-  if (strayLatin.length > 0) {
-    issues.push(`english_words:${strayLatin.slice(0, 4).join(',')}`);
+    // Stray English words (length >= 2) not present in user's prompt or nicknames
+    const latinWords = withoutUrls.match(/(?<![А-Яа-яЁёA-Za-z0-9_])[A-Za-z][A-Za-z0-9_-]+(?![А-Яа-яЁёA-Za-z0-9_])/g) || [];
+    const strayLatin = latinWords.filter((w) => !allowedLatin.has(w.toLowerCase()));
+    if (strayLatin.length > 0) {
+      issues.push(`english_words:${strayLatin.slice(0, 4).join(',')}`);
+    }
   }
 
   // AI-assistant / robotic phrasing
@@ -1015,12 +1052,6 @@ export function applyDeterministicRussianClean(text, character = {}, llmConfig =
     .replace(/\)\)+\s*\*/g, '*')
     .replace(/(\s)\)\s*\*/g, '$1*');
 
-  if (character?.name === 'Хина') {
-    out = out
-      .replace(/(?<![A-Za-z0-9_])Hina(?![A-Za-z0-9_])/gi, 'Хина')
-      .replace(/(?<![А-Яа-яЁё])(?:Хин|Хино)(?![А-Яа-яЁё])/g, 'Хина')
-      .replace(/(?<![А-Яа-яЁё])Хиношка(?![А-Яа-яЁё])/g, 'Хиночка');
-  }
   if (character?.userGender === 'male') {
     out = out.replace(/([А-Яа-яЁё]+)\((?:а|ла|ась|лась)\)/gi, '$1');
   } else if (character?.userGender === 'female') {
@@ -1033,7 +1064,7 @@ export function applyDeterministicRussianClean(text, character = {}, llmConfig =
   out = normalizeCalmPunctuation(out, {
     maxExclamations: llmConfig.calmExclamationLimit !== undefined ? llmConfig.calmExclamationLimit : 7,
   });
-  if (character?.pureMessengerMode !== false && llmConfig.smoothChoppyPeriods !== false) {
+  if (character?.pureMessengerMode !== false && llmConfig.smoothChoppyPeriods !== false && detectCharacterLanguage(character) !== 'en') {
     out = smoothChoppyMessengerPeriods(out, character, { stripFinalPeriod: false });
   }
   return out;
@@ -1075,7 +1106,7 @@ async function rewriteToNaturalRussian(
       : '';
 
   const systemPrompt = [
-    `Ты — ${character.name}, обычная девушка. Перепиши черновик чистым, грамотным и живым русским языком, как общаются ${userLabel}.`,
+    `Ты — ${character.name}. Перепиши черновик чистым, грамотным и живым русским языком, как общаются ${userLabel}.`,
     '- ТОЛЬКО правильный русский язык, без искажённых слов, опечаток, повторов и латиницы (кроме ников).',
     '- Сохраняй эмоции, тепло, юмор, игривость и живую интонацию — НЕ делай ответ сухим, плоским или телеграфным.',
     '- Не дроби текст на короткие рубленые фразы через точку — связывай мысли плавно запятыми, тире и союзами.',
@@ -1160,7 +1191,7 @@ async function applyStyleGuard(
     }
   }
 
-  if (llmConfig.autoStyleRewrite === false) return cleaned;
+  if (llmConfig.autoStyleRewrite === false || detectCharacterLanguage(character, lastUserText) === 'en') return cleaned;
 
   if (signal?.aborted) throw createAbortError();
   console.log(`[Style] ${character.name}: auto-rewrite (${issues.join(', ')})`);
@@ -1283,179 +1314,90 @@ export function buildTemporalContext(historyMessages = [], { now = Date.now(), i
   return lines.join('\n');
 }
 
-const ROOM_OUTFIT_LABELS = {
-  blue_shirt_jeans: 'лёгкая голубая рубашка с рукавом три четверти и джинсы',
-  kigurumi: 'уютное кигуруми с оленёнком',
-  oversize_hoodie: 'уютное оверсайз-худи',
-  school_uniform: 'школьная форма',
-  cozy_sweater: 'мягкий вязаный свитер',
-  pajamas: 'домашняя пижама',
-  street_cyber: 'уличная куртка в кибер-стиле',
-  silk_slip: 'короткая шёлковая сорочка на тонких бретельках с кружевом',
-  boyfriend_shirt: 'свободная мужская рубашка на голое тело с оголённым плечом',
-  crop_shorts: 'открытый кроп-топ с голыми плечами и короткие мини-шорты',
-  swimsuit: 'открытый раздельный купальник',
-  evening_dress: 'облегающее чёрное вечернее мини-платье с открытыми плечами и высоким разрезом',
-  black_lingerie: 'откровенное чёрное кружевное бельё с чулками',
-  red_lingerie: 'откровенное красное кружевное бельё',
-};
-
-const ROOM_ACCESSORY_LABELS = {
-  none: '',
-  cat_ears: 'ободок с кошачьими ушками',
-  headphones: 'наушники на голове',
-  ribbon: 'ленту в волосах',
-  glasses: 'очки',
-};
-
-const ROOM_SPOT_LABELS = {
-  bed: 'на кровати',
-  desk: 'за столом с компьютером',
+const ROOM_SPOT_LABELS_RU = {
+  left: 'у левой стороны комнаты',
+  center: 'в центре комнаты',
+  right: 'у правой стороны комнаты',
   window: 'у окна',
-  rug: 'на ковре',
 };
 
-const ROOM_EXPRESSION_LABELS = {
-  soft_smile: 'с мягкой улыбкой',
-  shy: 'со слегка смущённым видом',
-  cozy_sleepy: 'в сонном и уютном настроении',
-  happy: 'в радостном настроении',
+const ROOM_SPOT_LABELS_EN = {
+  left: 'on the left side of the room',
+  center: 'in the center of the room',
+  right: 'on the right side of the room',
+  window: 'by the window',
 };
 
-const ROOM_WALL_LABELS = {
-  twilight_blue: 'сумеречно-синие стены',
-  warm_cream: 'тёплые кремовые стены',
-  sakura_dusk: 'стены оттенка заката и сакуры',
-  dark_loft: 'тёмные стены в стиле лофт',
-};
-
-const ROOM_TIME_LABELS = {
-  auto: '',
-  morning: 'за окном утренний свет',
-  day: 'за окном день',
-  sunset: 'за окном закат',
-  night: 'за окном ночь',
-};
-
-const ROOM_FLOOR_LABELS = {
-  warm_wood: 'тёплое дерево',
-  tatami: 'татами',
-  dark_oak: 'тёмный дуб',
-};
-
-const ROOM_OUTFIT_ACCUSATIVE = {
-  blue_shirt_jeans: 'лёгкую голубую рубашку с рукавом три четверти и джинсы',
-  kigurumi: 'уютное кигуруми с оленёнком',
-  oversize_hoodie: 'уютное оверсайз-худи',
-  school_uniform: 'школьную форму',
-  cozy_sweater: 'мягкий вязаный свитер',
-  pajamas: 'домашнюю пижаму',
-  street_cyber: 'уличную куртку в кибер-стиле',
-  silk_slip: 'короткую шёлковую сорочку на тонких бретельках с кружевом',
-  boyfriend_shirt: 'свободную мужскую рубашку на голое тело',
-  crop_shorts: 'открытый кроп-топ и короткие мини-шорты',
-  swimsuit: 'открытый раздельный купальник',
-  evening_dress: 'облегающее чёрное вечернее мини-платье с высоким разрезом',
-  black_lingerie: 'откровенное чёрное кружевное бельё с чулками',
-  red_lingerie: 'откровенное красное кружевное бельё',
-};
-
-const ROOM_WALL_ACCUSATIVE = {
-  twilight_blue: 'сумеречно-синие стены',
-  warm_cream: 'тёплые кремовые стены',
-  sakura_dusk: 'оттенок заката и сакуры',
-  dark_loft: 'тёмные стены в стиле лофт',
-};
-
-const ROOM_TIME_NAMES = {
-  auto: 'авто по часам',
-  morning: 'утро',
-  day: 'день',
-  sunset: 'закат',
-  night: 'ночь',
-};
-
-export function describeRoomDiff(prevRoom, nextRoom) {
+export function describeRoomDiff(prevRoom, nextRoom, lang = 'en') {
   const prev = prevRoom && typeof prevRoom === 'object' ? prevRoom : {};
   const next = nextRoom && typeof nextRoom === 'object' ? nextRoom : {};
+  const isRu = lang === 'ru';
   const changes = [];
 
   if (next.outfit && prev.outfit !== next.outfit) {
     const customList = Array.isArray(next.customOutfits) ? next.customOutfits : [];
     const custom = customList.find((o) => o.id === next.outfit);
-    const label = custom
-      ? (custom.description || custom.label)
-      : (ROOM_OUTFIT_ACCUSATIVE[next.outfit] || ROOM_OUTFIT_LABELS[next.outfit] || next.outfit);
-    changes.push(`переодел тебя в «${label}»`);
+    const label = custom ? (custom.description || custom.label) : next.outfit;
+    changes.push(isRu ? `сменил наряд на «${label}»` : `changed outfit to "${label}"`);
   }
 
   if (next.hairAccessory !== undefined && prev.hairAccessory !== next.hairAccessory) {
     if (next.hairAccessory === 'none') {
-      changes.push('снял аксессуар с волос');
+      changes.push(isRu ? 'снял аксессуар' : 'removed the accessory');
     } else {
       const customAccs = Array.isArray(next.customAccessories) ? next.customAccessories : [];
       const customA = customAccs.find((a) => a.id === next.hairAccessory);
-      const acc = customA
-        ? (customA.description || customA.label)
-        : (ROOM_ACCESSORY_LABELS[next.hairAccessory] || next.hairAccessory);
-      changes.push(`надел на тебя «${acc}»`);
+      const acc = customA ? (customA.description || customA.label) : next.hairAccessory;
+      changes.push(isRu ? `добавил аксессуар «${acc}»` : `put on "${acc}"`);
     }
   }
 
-  if (next.expression && prev.expression !== next.expression) {
-    const exp = ROOM_EXPRESSION_LABELS[next.expression] || next.expression;
-    changes.push(`сменил настроение: теперь ты ${exp}`);
-  }
-
-  if (next.hinaSpot && prev.hinaSpot !== next.hinaSpot) {
-    const spot = ROOM_SPOT_LABELS[next.hinaSpot] || next.hinaSpot;
-    changes.push(`сменил место: теперь ты сидишь «${spot}»`);
-  }
-
-  if (next.wallStyle && prev.wallStyle !== next.wallStyle) {
-    const wall = ROOM_WALL_ACCUSATIVE[next.wallStyle] || ROOM_WALL_LABELS[next.wallStyle] || next.wallStyle;
-    changes.push(`перекрасил стены в «${wall}»`);
-  }
-
-  if (next.floorStyle && prev.floorStyle !== next.floorStyle) {
-    const floor = ROOM_FLOOR_LABELS[next.floorStyle] || next.floorStyle;
-    changes.push(`поменял пол на «${floor}»`);
+  if (next.characterSpot && prev.characterSpot !== next.characterSpot) {
+    const spotMap = isRu ? ROOM_SPOT_LABELS_RU : ROOM_SPOT_LABELS_EN;
+    const spot = spotMap[next.characterSpot] || next.characterSpot;
+    changes.push(isRu ? `переместил тебя ${spot}` : `moved you ${spot}`);
   }
 
   if (next.weather && prev.weather !== next.weather) {
-    if (next.weather === 'rain') {
-      changes.push('включил дождь за окном');
-    } else {
-      changes.push('убрал дождь за окном');
-    }
-  }
-
-  if (next.timeOverride && prev.timeOverride !== next.timeOverride) {
-    const tName = ROOM_TIME_NAMES[next.timeOverride] || next.timeOverride;
-    changes.push(`сменил время суток за окном на «${tName}»`);
+    changes.push(
+      next.weather === 'rain'
+        ? (isRu ? 'включил дождь за окном' : 'turned on rain outside')
+        : (isRu ? 'убрал дождь за окном' : 'cleared the weather outside')
+    );
   }
 
   if (typeof next.fairyLights === 'boolean' && Boolean(prev.fairyLights) !== next.fairyLights) {
-    changes.push(next.fairyLights ? 'включил гирлянду' : 'выключил гирлянду');
+    changes.push(
+      next.fairyLights
+        ? (isRu ? 'включил гирлянду' : 'turned on fairy lights')
+        : (isRu ? 'выключил гирлянду' : 'turned off fairy lights')
+    );
   }
 
-  if (next.bedColor && prev.bedColor && String(prev.bedColor).toLowerCase() !== String(next.bedColor).toLowerCase()) {
-    changes.push('поменял цвет одеяла');
+  if ((next.customBackgroundUrl || '') !== (prev.customBackgroundUrl || '')) {
+    changes.push(
+      next.customBackgroundUrl
+        ? (isRu ? 'обновил фон комнаты' : 'updated the room background')
+        : (isRu ? 'сбросил фон комнаты' : 'reset the room background')
+    );
   }
 
-  const prevItems = Array.isArray(prev.items) ? prev.items : [];
-  const nextItems = Array.isArray(next.items) ? next.items : [];
-  const prevById = new Map(prevItems.map((it) => [it.id, it]));
-
-  for (const nit of nextItems) {
+  const prevCustom = Array.isArray(prev.customItems) ? prev.customItems : [];
+  const nextCustom = Array.isArray(next.customItems) ? next.customItems : [];
+  const prevById = new Map(prevCustom.map((it) => [it.id, it]));
+  for (const nit of nextCustom) {
     if (!nit || !nit.id) continue;
     const pit = prevById.get(nit.id);
-    if (!pit) continue;
-    const label = String(nit.label || nit.id).toLowerCase();
-    if (Boolean(pit.visible) !== Boolean(nit.visible)) {
-      changes.push(nit.visible ? `вернул «${label}»` : `убрал «${label}»`);
+    if (!pit) {
+      changes.push(isRu ? `добавил «${nit.label}»` : `added "${nit.label}"`);
+    } else if (Boolean(pit.visible) !== Boolean(nit.visible)) {
+      changes.push(
+        nit.visible
+          ? (isRu ? `показал «${nit.label}»` : `showed "${nit.label}"`)
+          : (isRu ? `убрал «${nit.label}»` : `hid "${nit.label}"`)
+      );
     } else if (nit.visible && Math.abs((Number(nit.x) || 0) - (Number(pit.x) || 0)) >= 6) {
-      changes.push(`переставил «${label}»`);
+      changes.push(isRu ? `переставил «${nit.label}»` : `moved "${nit.label}"`);
     }
   }
 
@@ -1467,38 +1409,66 @@ export function buildRoomContextLine(character) {
   if (!room || typeof room !== 'object') return '';
 
   const customOutfits = Array.isArray(room.customOutfits) ? room.customOutfits : [];
-  const customOutfit = customOutfits.find((o) => o.id === room.outfit);
-  const outfit = customOutfit
-    ? (customOutfit.description || customOutfit.label)
-    : (ROOM_OUTFIT_LABELS[room.outfit] || ROOM_OUTFIT_LABELS.oversize_hoodie);
-
   const customAccs = Array.isArray(room.customAccessories) ? room.customAccessories : [];
-  const customAcc = customAccs.find((a) => a.id === room.hairAccessory);
-  const accessory = customAcc
-    ? (customAcc.description || customAcc.label)
-    : (ROOM_ACCESSORY_LABELS[room.hairAccessory] || '');
-
-  const spot = ROOM_SPOT_LABELS[room.hinaSpot] || ROOM_SPOT_LABELS.bed;
-  const weatherText = room.weather === 'rain' ? ', за окном дождь' : '';
-  const lightsText = room.fairyLights ? ', горит гирлянда' : '';
   const customItemsVisible = (Array.isArray(room.customItems) ? room.customItems : [])
     .filter((it) => it && it.visible && it.label)
     .map((it) => it.label);
-  const itemsText = customItemsVisible.length > 0 ? `, рядом в комнате: ${customItemsVisible.join(', ')}` : '';
 
-  return `Сейчас ты ${spot}, на тебе ${outfit}${accessory ? ` и ${accessory}` : ''}${weatherText}${lightsText}${itemsText}.`;
+  const customOutfit = customOutfits.find((o) => o.id === room.outfit);
+  const customAcc = customAccs.find((a) => a.id === room.hairAccessory);
+
+  // Empty room -> inject nothing at all
+  if (!customOutfit && !customAcc && customItemsVisible.length === 0 && !room.customBackgroundUrl) {
+    return '';
+  }
+
+  const isEn = detectCharacterLanguage(character) === 'en';
+  const parts = [];
+  const spotMap = isEn ? ROOM_SPOT_LABELS_EN : ROOM_SPOT_LABELS_RU;
+  const spot = spotMap[room.characterSpot] || spotMap.center;
+  parts.push(isEn ? `Right now you are ${spot}` : `Сейчас ты ${spot}`);
+
+  if (customOutfit) {
+    const desc = customOutfit.description || customOutfit.label;
+    parts.push(isEn ? `wearing ${desc}` : `в «${desc}»`);
+  }
+  if (customAcc) {
+    const acc = customAcc.description || customAcc.label;
+    parts.push(isEn ? `with ${acc}` : `с «${acc}»`);
+  }
+  if (customItemsVisible.length > 0) {
+    parts.push(
+      isEn
+        ? `surrounded by: ${customItemsVisible.join(', ')}`
+        : `рядом в комнате: ${customItemsVisible.join(', ')}`
+    );
+  }
+  if (room.weather === 'rain') {
+    parts.push(isEn ? 'rain outside' : 'за окном дождь');
+  }
+  if (room.fairyLights) {
+    parts.push(isEn ? 'fairy lights glowing' : 'горит гирлянда');
+  }
+
+  return `${parts.join(', ')}.`;
 }
 
 export function buildOrderedSystemPrompt(character, memoryContext, extraLines = [], temporalBlock = null, llmConfig = {}) {
   const sections = [];
+  const isEn = detectCharacterLanguage(character) === 'en';
 
-  // 1. Системный промпт и карточка персонажа
-  const genderRule =
-    character.userGender === 'male'
-      ? `Обращайся к собеседнику на «ты» в мужском роде («ты сказал», «ты сделал», «ты напомнил»). Никогда не называй его словом «парень» или «партнёр» и не пиши скобки вроде «сказал(а)».`
-      : character.userGender === 'female'
-        ? `Собеседница (${character.userName || 'пользователь'}) — девушка. Всегда обращайся к ней строго в женском роде («ты сказала», «ты напомнила», «ты сделала»). Никогда не пиши скобки вроде «напомнил(а)» или «был(а)».`
-        : '';
+  // 1. System prompt & character card
+  const genderRule = isEn
+    ? (character.userGender === 'male'
+        ? 'Address the user naturally using masculine pronouns (he/him) when referring to them.'
+        : character.userGender === 'female'
+          ? 'Address the user naturally using feminine pronouns (she/her) when referring to them.'
+          : '')
+    : (character.userGender === 'male'
+        ? `Обращайся к собеседнику на «ты» в мужском роде («ты сказал», «ты сделал», «ты напомнил»). Никогда не называй его словом «парень» или «партнёр» и не пиши скобки вроде «сказал(а)».`
+        : character.userGender === 'female'
+          ? `Собеседница (${character.userName || 'пользователь'}) — девушка. Всегда обращайся к ней строго в женском роде («ты сказала», «ты напомнила», «ты сделала»). Никогда не пиши скобки вроде «напомнил(а)» или «был(а)».`
+          : '');
 
   const cleanedSystemPrompt = character.systemPrompt
     ? String(character.systemPrompt)
@@ -1508,17 +1478,30 @@ export function buildOrderedSystemPrompt(character, memoryContext, extraLines = 
         .trim()
     : '';
 
-  const pureRuleText = String(llmConfig.pureMessengerRuleOverride || '').trim() || PURE_MESSENGER_RULE;
-  const actionRuleText = String(llmConfig.roleplayActionRuleOverride || '').trim() || ROLEPLAY_ACTION_STYLE_RULE;
+  const pureRuleText =
+    String(llmConfig.pureMessengerRuleOverride || '').trim() ||
+    (isEn ? PURE_MESSENGER_RULE_EN : PURE_MESSENGER_RULE);
+  const actionRuleText =
+    String(llmConfig.roleplayActionRuleOverride || '').trim() ||
+    (isEn ? ROLEPLAY_ACTION_STYLE_RULE_EN : ROLEPLAY_ACTION_STYLE_RULE);
 
-  const identityParts = [
-    `Тебя зовут ${character.name}.`,
-    character.userName ? `Собеседника (пользователя) зовут ${character.userName}.` : '',
-    genderRule,
-    character.persona ? `Личность и характер:\n${character.persona}` : '',
-    cleanedSystemPrompt,
-    character.pureMessengerMode !== false ? pureRuleText : actionRuleText,
-  ].filter(Boolean);
+  const identityParts = isEn
+    ? [
+        `Your name is ${character.name}.`,
+        character.userName ? `The user's name is ${character.userName}.` : '',
+        genderRule,
+        character.persona ? `Persona & backstory:\n${character.persona}` : '',
+        cleanedSystemPrompt,
+        character.pureMessengerMode !== false ? pureRuleText : actionRuleText,
+      ].filter(Boolean)
+    : [
+        `Тебя зовут ${character.name}.`,
+        character.userName ? `Собеседника (пользователя) зовут ${character.userName}.` : '',
+        genderRule,
+        character.persona ? `Личность и характер:\n${character.persona}` : '',
+        cleanedSystemPrompt,
+        character.pureMessengerMode !== false ? pureRuleText : actionRuleText,
+      ].filter(Boolean);
   sections.push(identityParts.join('\n\n'));
 
   if (llmConfig.injectRoomContext !== false) {
@@ -1563,16 +1546,21 @@ export async function generateChatReply(
     const lastUserText = lastUserMsg?.content || '';
     const longRequested = wantsLongReply(lastUserText);
 
+    const isEn = detectCharacterLanguage(character, lastUserText) === 'en';
     const temporalBlock = buildTemporalContext(historyMessages, { isHeartbeat: false });
-    const defaultShortDirective =
-      'Длина ответа сейчас: пиши как в живом чате — 1–3 плавные, связанные фразы (пара строчек), с теплом и интонацией, НЕ руби текст на короткие фразы через точку.';
-    const defaultLongDirective =
-      'Пользователь попросил подробный/развёрнутый ответ — пиши свободно, подробно и детально, можно в несколько абзацев.';
+    const defaultShortDirective = isEn
+      ? 'Reply length now: write like a real chat message — 1–3 natural, flowing sentences (a couple of lines), warm and expressive, without chopping every thought with periods.'
+      : 'Длина ответа сейчас: пиши как в живом чате — 1–3 плавные, связанные фразы (пара строчек), с теплом и интонацией, НЕ руби текст на короткие фразы через точку.';
+    const defaultLongDirective = isEn
+      ? 'The user asked for a detailed reply — write freely and thoroughly across multiple paragraphs if helpful.'
+      : 'Пользователь попросил подробный/развёрнутый ответ — пиши свободно, подробно и детально, можно в несколько абзацев.';
     const lengthDirective = longRequested
       ? (String(llmConfig.longLengthDirectiveOverride || '').trim() || defaultLongDirective)
       : (String(llmConfig.shortLengthDirectiveOverride || '').trim() || defaultShortDirective);
     const extra = [
-      'Отвечай только от своего лица, без префиксов имени и без меток времени.',
+      isEn
+        ? 'Reply only in character, without name prefixes or timestamps.'
+        : 'Отвечай только от своего лица, без префиксов имени и без меток времени.',
       lengthDirective,
       ...(Array.isArray(extraPromptLines) ? extraPromptLines : []),
     ].filter(Boolean);
@@ -1645,15 +1633,20 @@ export async function generateContinuation(
   signal = null
 ) {
   return enqueueLlmTask(async () => {
+    const isEn = detectCharacterLanguage(character) === 'en';
     const temporalBlock = buildTemporalContext(historyMessages, { isHeartbeat: true });
     const shortDir =
       String(llmConfig.shortLengthDirectiveOverride || '').trim() ||
-      'Длина ответа сейчас: пиши как в живом чате — 1–3 плавные, связанные фразы (пара строчек), с теплом и интонацией, НЕ руби текст на короткие фразы через точку.';
+      (isEn
+        ? 'Reply length now: write like a real chat message — 1–3 natural, flowing sentences (a couple of lines), warm and expressive.'
+        : 'Длина ответа сейчас: пиши как в живом чате — 1–3 плавные, связанные фразы (пара строчек), с теплом и интонацией, НЕ руби текст на короткие фразы через точку.');
     const systemPrompt = buildOrderedSystemPrompt(
       character,
       memoryContext,
       [
-        'Отвечай только от своего лица, без префиксов имени и без меток времени.',
+        isEn
+          ? 'Reply only in character, without name prefixes or timestamps.'
+          : 'Отвечай только от своего лица, без префиксов имени и без меток времени.',
         shortDir,
       ],
       temporalBlock,
@@ -1670,7 +1663,9 @@ export async function generateContinuation(
 
     const continuationCue = {
       role: 'user',
-      content: '*(молча ждёт, что ты скажешь дальше)*',
+      content: isEn
+        ? '*(quietly waits to see what you say next)*'
+        : '*(молча ждёт, что ты скажешь дальше)*',
     };
 
     const promptHistory = normalizeTurnsForChatTemplate([
@@ -1729,23 +1724,35 @@ export async function generateRoomReaction(
       .map((s) => String(s || '').trim())
       .filter(Boolean)
       .slice(0, 12);
-    const userLabel = character.userName || 'собеседник';
+    const isEn = detectCharacterLanguage(character) === 'en';
+    const userLabel = character.userName || (isEn ? 'the user' : 'собеседник');
     const temporalBlock = buildTemporalContext(historyMessages, { isHeartbeat: true });
-    const reactionRules = [
-      `Только что ${userLabel} поменял обстановку или твой образ в твоей комнате внутри своего компьютера.`,
-      'Отреагируй живо и естественно в своём характере (1–3 коротких предложения), как настоящая девушка, которая это заметила.',
-      character.pureMessengerMode !== false
-        ? 'Пиши только прямой речью без звёздочек и кавычек.'
-        : 'Используй живые действия в звёздочках (*...*) и разговорную речь в кавычках ("...").',
-      'Не перечисляй изменения списком и не звучи как помощник или нейросеть.',
-      'Отвечай только от своего лица, без префиксов имени и без меток времени.',
-    ];
+    const reactionRules = isEn
+      ? [
+          `${userLabel} just changed something in your room.`,
+          'React naturally and warmly in character (1–3 short flowing sentences).',
+          character.pureMessengerMode !== false
+            ? 'Write only direct speech without asterisks or quotes.'
+            : 'Use vivid actions in asterisks (*...*) and spoken dialogue in quotes ("...").',
+          'Do not list the changes like a checklist and never sound like an assistant.',
+          'Reply only in character, without name prefixes or timestamps.',
+        ]
+      : [
+          `Только что ${userLabel} поменял обстановку или твой образ в твоей комнате.`,
+          'Отреагируй живо и естественно в своём характере (1–3 коротких плавных фразы).',
+          character.pureMessengerMode !== false
+            ? 'Пиши только прямой речью без звёздочек и кавычек.'
+            : 'Используй живые действия в звёздочках (*...*) и разговорную речь в кавычках ("...").',
+          'Не перечисляй изменения списком и не звучи как помощник или нейросеть.',
+          'Отвечай только от своего лица, без префиксов имени и без меток времени.',
+        ];
 
     const systemPrompt = buildOrderedSystemPrompt(
       character,
       memoryContext,
       reactionRules,
-      temporalBlock
+      temporalBlock,
+      llmConfig
     );
 
     const trimmed = trimMessagesToContext(
@@ -1756,7 +1763,9 @@ export async function generateRoomReaction(
       llmConfig.promptTokenBudget
     );
 
-    const eventText = `*(${userLabel} только что изменил в твоей комнате: ${cleanChanges.join('; ')})*`;
+    const eventText = isEn
+      ? `*(${userLabel} just changed in your room: ${cleanChanges.join('; ')})*`
+      : `*(${userLabel} только что изменил в твоей комнате: ${cleanChanges.join('; ')})*`;
     const eventCue = {
       role: 'user',
       content: eventText,
@@ -1918,33 +1927,52 @@ export async function runHeartbeatDecision(
   { forceSend = false } = {}
 ) {
   return enqueueLlmTask(async () => {
+    const isEn = detectCharacterLanguage(character) === 'en';
     const temporalBlock = buildTemporalContext(recentMessages, { isHeartbeat: true });
-    const instruction = forceSend
-      ? [
-          'Сейчас тестовая проверка фоновой инициативы: ОБЯЗАТЕЛЬНО напиши собеседнику живое короткое сообщение в своём характере, подходящее к текущему времени суток и контексту переписки.',
-          'Отвечай СТРОГО одним валидным JSON-объектом В ОДНУ СТРОКУ без пояснений, markdown, переносов строк и неэкранированных кавычек внутри message:',
-          '{"action": "SEND", "next_check_minutes": <число>, "message": "<живой текст сообщения>"}',
-          `Диапазон next_check_minutes: от ${heartbeatSettings.minIntervalMinutes} до ${heartbeatSettings.maxIntervalMinutes}.`,
-        ].join('\n')
-      : [
-          'Тебе нужно решить, стоит ли написать собеседнику первым прямо сейчас или подождать.',
-          'Отвечай СТРОГО одним валидным JSON-объектом В ОДНУ СТРОКУ без пояснений, markdown, переносов строк и неэкранированных кавычек внутри message:',
-          '{"action": "WAIT" | "SEND", "next_check_minutes": <число>, "message": "<текст, если SEND, иначе пустая строка>"}',
-          `Диапазон next_check_minutes: от ${heartbeatSettings.minIntervalMinutes} до ${heartbeatSettings.maxIntervalMinutes}.`,
-          'Не навязывайся без причины, учитывай время суток, паузу с последнего сообщения, память и контекст переписки.',
-        ].join('\n');
+    const instruction = isEn
+      ? (forceSend
+          ? [
+              'This is a manual heartbeat test: you MUST send a short natural message in character appropriate for the time of day and chat context.',
+              'Reply with STRICTLY ONE single-line valid JSON object, no markdown or explanation:',
+              '{"action": "SEND", "next_check_minutes": <number>, "message": "<natural message text>"}',
+              `Range for next_check_minutes: ${heartbeatSettings.minIntervalMinutes} to ${heartbeatSettings.maxIntervalMinutes}.`,
+            ].join('\n')
+          : [
+              'Decide whether to message the user proactively right now or wait.',
+              'Reply with STRICTLY ONE single-line valid JSON object, no markdown or explanation:',
+              '{"action": "WAIT" | "SEND", "next_check_minutes": <number>, "message": "<text if SEND, else empty string>"}',
+              `Range for next_check_minutes: ${heartbeatSettings.minIntervalMinutes} to ${heartbeatSettings.maxIntervalMinutes}.`,
+              'Do not spam or loop; consider time of day, pause length, and recent messages.',
+            ].join('\n'))
+      : (forceSend
+          ? [
+              'Сейчас тестовая проверка фоновой инициативы: ОБЯЗАТЕЛЬНО напиши собеседнику живое короткое сообщение в своём характере, подходящее к текущему времени суток и контексту переписки.',
+              'Отвечай СТРОГО одним валидным JSON-объектом В ОДНУ СТРОКУ без пояснений, markdown, переносов строк и неэкранированных кавычек внутри message:',
+              '{"action": "SEND", "next_check_minutes": <число>, "message": "<живой текст сообщения>"}',
+              `Диапазон next_check_minutes: от ${heartbeatSettings.minIntervalMinutes} до ${heartbeatSettings.maxIntervalMinutes}.`,
+            ].join('\n')
+          : [
+              'Тебе нужно решить, стоит ли написать собеседнику первым прямо сейчас или подождать.',
+              'Отвечай СТРОГО одним валидным JSON-объектом В ОДНУ СТРОКУ без пояснений, markdown, переносов строк и неэкранированных кавычек внутри message:',
+              '{"action": "WAIT" | "SEND", "next_check_minutes": <число>, "message": "<текст, если SEND, иначе пустая строка>"}',
+              `Диапазон next_check_minutes: от ${heartbeatSettings.minIntervalMinutes} до ${heartbeatSettings.maxIntervalMinutes}.`,
+              'Не навязывайся без причины, учитывай время суток, паузу с последнего сообщения, память и контекст переписки.',
+            ].join('\n'));
 
     const systemPrompt = buildOrderedSystemPrompt(
       character,
       memoryContext,
       [
-        'Это внутренняя фоновая проверка твоей инициативы в личной переписке.',
+        isEn
+          ? 'This is an internal background initiative check for your private chat.'
+          : 'Это внутренняя фоновая проверка твоей инициативы в личной переписке.',
         instruction,
       ],
-      temporalBlock
+      temporalBlock,
+      llmConfig
     );
 
-    const userLabel = character.userName || 'Собеседник';
+    const userLabel = character.userName || (isEn ? 'User' : 'Собеседник');
     const historyLines =
       recentMessages.length > 0
         ? recentMessages.map((m) => {
@@ -1952,23 +1980,39 @@ export async function runHeartbeatDecision(
             const speaker = m.role === 'assistant' ? character.name : userLabel;
             return `[${stamp}] ${speaker}: ${m.content}`;
           })
-        : ['(переписка пока пуста)'];
+        : [isEn ? '(no messages yet)' : '(переписка пока пуста)'];
 
-    const userPrompt = [
-      `Прошло с последнего сообщения: ${timeContext.elapsedText}.`,
-      `Последним писал(а): ${timeContext.lastSender}.`,
-      `Твоих сообщений подряд без ответа: ${timeContext.consecutiveProactive} из ${timeContext.maxConsecutive}.`,
-      !forceSend && timeContext.consecutiveProactive >= 1
-        ? 'ВАЖНО: Ты уже писала без ответа — НЕ повторяй прошлую тему, НЕ паникуй и НЕ спрашивай снова «всё ли хорошо / ты поел / ты дома». Либо выбери WAIT, либо напиши коротко и спокойно о чём-то новом.'
-        : '',
-      '',
-      'Последние сообщения переписки:',
-      ...historyLines,
-      '',
-      forceSend
-        ? 'Верни ТОЛЬКО одну строку JSON с action="SEND" и подходящим сообщением.'
-        : 'Верни ТОЛЬКО одну строку JSON-решения.',
-    ].join('\n');
+    const userPrompt = isEn
+      ? [
+          `Elapsed since last message: ${timeContext.elapsedText}.`,
+          `Last sender: ${timeContext.lastSender}.`,
+          `Your unanswered messages in a row: ${timeContext.consecutiveProactive} of ${timeContext.maxConsecutive}.`,
+          !forceSend && timeContext.consecutiveProactive >= 1
+            ? 'IMPORTANT: You already sent a message without a reply — do NOT repeat the same topic or worry. Either choose WAIT or share something brief and new.'
+            : '',
+          '',
+          'Recent messages:',
+          ...historyLines,
+          '',
+          forceSend
+            ? 'Return ONLY one JSON line with action="SEND" and a natural message.'
+            : 'Return ONLY one JSON decision line.',
+        ].join('\n')
+      : [
+          `Прошло с последнего сообщения: ${timeContext.elapsedText}.`,
+          `Последним писал(а): ${timeContext.lastSender}.`,
+          `Твоих сообщений подряд без ответа: ${timeContext.consecutiveProactive} из ${timeContext.maxConsecutive}.`,
+          !forceSend && timeContext.consecutiveProactive >= 1
+            ? 'ВАЖНО: Ты уже писал(а) без ответа — НЕ повторяй прошлую тему и НЕ паникуй. Либо выбери WAIT, либо напиши коротко о чём-то новом.'
+            : '',
+          '',
+          'Последние сообщения переписки:',
+          ...historyLines,
+          '',
+          forceSend
+            ? 'Верни ТОЛЬКО одну строку JSON с action="SEND" и подходящим сообщением.'
+            : 'Верни ТОЛЬКО одну строку JSON-решения.',
+        ].join('\n');
 
     const messages = [
       { role: 'system', content: systemPrompt },
@@ -2041,40 +2085,62 @@ export async function runHeartbeatDecision(
 
 export async function extractMemorySummaryAndFacts(character, existingFacts, messageBatch, llmConfig) {
   return enqueueLlmTask(async () => {
+    const isEn = detectCharacterLanguage(character) === 'en';
     const factsLines =
       existingFacts.length > 0
         ? existingFacts.map((f) => `[#${f.id}] ${f.text}`)
-        : ['(список фактов пока пуст)'];
+        : [isEn ? '(no saved facts yet)' : '(список фактов пока пуст)'];
 
-    const userLabel = character.userName || 'Пользователь';
+    const userLabel = character.userName || (isEn ? 'User' : 'Пользователь');
     const dialogueLines = messageBatch.map((m) => {
       const info = formatRussianTimestamp(m.createdAt);
       const speaker = m.role === 'assistant' ? character.name : userLabel;
-      const imgPrefix = m.imageUrl ? '[отправил фото] ' : '';
+      const imgPrefix = m.imageUrl ? (isEn ? '[sent a photo] ' : '[отправил фото] ') : '';
       return `[${info.dayMonth}, ${info.time}] ${speaker}: ${imgPrefix}${m.content}`;
     });
 
-    const systemPrompt = [
-      'Ты — модуль долгосрочной памяти личного чата.',
-      `Проанализируй новый фрагмент переписки между ${userLabel} и персонажем ${character.name}.`,
-      'Пиши ТОЛЬКО на чистом русском языке, без английских слов, без опечаток со смешанным алфавитом и без упоминаний «ИИ-агент» или «программное происхождение».',
-      '1) Составь краткую связную выжимку (3–6 предложений на русском): что произошло, какие темы обсудили, настроение, обещания и планы.',
-      `2) Обнови список стабильных фактов о ${userLabel}, персонаже ${character.name}, их привычках, важных событиях, договорённостях и общих темах.`,
-      'Не добавляй дубликаты уже известных фактов и случайные сиюминутные мелочи.',
-      'НЕ добавляй в постоянные факты сиюминутные эмоции, тревоги, слёзы, извинения, переживания о еде/сне/усталости/погоде, а также мета-обсуждения длины сообщений, настроек или работы пульса.',
-      'Отвечай СТРОГО одним JSON-объектом без markdown и пояснений:',
-      '{"summary": "<выжимка>", "facts_to_add": ["<новый факт>"], "facts_to_update": [{"id": <число>, "text": "<обновлённый факт>"}], "facts_to_remove": [<id устаревшего факта>]}',
-    ].join('\n');
+    const systemPrompt = isEn
+      ? [
+          'You are the long-term memory module for a private chat.',
+          `Analyze this new segment of conversation between ${userLabel} and ${character.name}.`,
+          'Write ONLY in clear natural English.',
+          '1) Write a concise summary (3–6 sentences): what happened, topics discussed, mood, promises, and plans.',
+          `2) Update stable facts about ${userLabel}, ${character.name}, their habits, key events, agreements, and shared topics.`,
+          'Do NOT add duplicates or fleeting emotional worries, apologies, meals/sleep check-ins, or meta chatter about settings.',
+          'Respond with STRICTLY ONE valid JSON object, no markdown:',
+          '{"summary": "<summary>", "facts_to_add": ["<new fact>"], "facts_to_update": [{"id": <number>, "text": "<updated fact>"}], "facts_to_remove": [<id>]}',
+        ].join('\n')
+      : [
+          'Ты — модуль долгосрочной памяти личного чата.',
+          `Проанализируй новый фрагмент переписки между ${userLabel} и персонажем ${character.name}.`,
+          'Пиши ТОЛЬКО на чистом русском языке, без английских слов, без опечаток со смешанным алфавитом и без упоминаний «ИИ-агент» или «программное происхождение».',
+          '1) Составь краткую связную выжимку (3–6 предложений на русском): что произошло, какие темы обсудили, настроение, обещания и планы.',
+          `2) Обнови список стабильных фактов о ${userLabel}, персонаже ${character.name}, их привычках, важных событиях, договорённостях и общих темах.`,
+          'Не добавляй дубликаты уже известных фактов и случайные сиюминутные мелочи.',
+          'НЕ добавляй в постоянные факты сиюминутные эмоции, тревоги, слёзы, извинения, переживания о еде/сне/усталости/погоде, а также мета-обсуждения длины сообщений, настроек или работы пульса.',
+          'Отвечай СТРОГО одним JSON-объектом без markdown и пояснений:',
+          '{"summary": "<выжимка>", "facts_to_add": ["<новый факт>"], "facts_to_update": [{"id": <число>, "text": "<обновлённый факт>"}], "facts_to_remove": [<id устаревшего факта>]}',
+        ].join('\n');
 
-    const userPrompt = [
-      'Текущие сохранённые факты (с их id):',
-      ...factsLines,
-      '',
-      'Фрагмент переписки для анализа:',
-      ...dialogueLines,
-      '',
-      'Верни строго JSON.',
-    ].join('\n');
+    const userPrompt = isEn
+      ? [
+          'Current saved facts (with IDs):',
+          ...factsLines,
+          '',
+          'Conversation segment:',
+          ...dialogueLines,
+          '',
+          'Return strictly JSON.',
+        ].join('\n')
+      : [
+          'Текущие сохранённые факты (с их id):',
+          ...factsLines,
+          '',
+          'Фрагмент переписки для анализа:',
+          ...dialogueLines,
+          '',
+          'Верни строго JSON.',
+        ].join('\n');
 
     return postChatCompletion(
       llmConfig,
@@ -2093,26 +2159,36 @@ export async function extractMemorySummaryAndFacts(character, existingFacts, mes
 
 export async function extractBootstrapMemory(character, notesText, existingFacts, llmConfig) {
   return enqueueLlmTask(async () => {
-    const userLabel = character.userName || 'Пользователь';
+    const isEn = detectCharacterLanguage(character) === 'en';
+    const userLabel = character.userName || (isEn ? 'User' : 'Пользователь');
     const factsLines =
       existingFacts.length > 0
         ? existingFacts.map((f) => `[#${f.id}] ${f.text}`)
-        : ['(список фактов пока пуст)'];
+        : [isEn ? '(no saved facts yet)' : '(список фактов пока пуст)'];
 
     const sourceText = String(notesText || '').trim() || [
-      `Персонаж: ${character.name}`,
-      character.persona ? `Описание персонажа: ${character.persona}` : '',
-      `Собеседник: ${userLabel}`,
+      isEn ? `Character: ${character.name}` : `Персонаж: ${character.name}`,
+      character.persona ? (isEn ? `Persona: ${character.persona}` : `Описание персонажа: ${character.persona}`) : '',
+      isEn ? `User: ${userLabel}` : `Собеседник: ${userLabel}`,
     ].filter(Boolean).join('\n');
 
-    const systemPrompt = [
-      'Ты — модуль инициализации долгосрочной памяти личного чата.',
-      `На основе заметок пользователя и карточки персонажа ${character.name} сформируй стартовую память об их знакомстве и прошлых разговорах.`,
-      '1) Составь краткую связную вводную выжимку (2–5 предложений на русском).',
-      '2) Выдели ключевые факты о пользователе, персонаже, их отношениях и договорённостях (без дубликатов).',
-      'Отвечай СТРОГО одним JSON-объектом без markdown и пояснений:',
-      '{"summary": "<стартовая выжимка>", "facts_to_add": ["<факт>"], "facts_to_update": [], "facts_to_remove": []}',
-    ].join('\n');
+    const systemPrompt = isEn
+      ? [
+          'You are the starter memory module for a private chat.',
+          `Based on the notes and persona of ${character.name}, create initial memory in English.`,
+          '1) Write a concise intro summary (2–5 sentences in English).',
+          '2) Extract key facts about the user, character, relationship, and plans (no duplicates).',
+          'Respond with STRICTLY ONE JSON object, no markdown:',
+          '{"summary": "<intro summary>", "facts_to_add": ["<fact>"], "facts_to_update": [], "facts_to_remove": []}',
+        ].join('\n')
+      : [
+          'Ты — модуль инициализации долгосрочной памяти личного чата.',
+          `На основе заметок пользователя и карточки персонажа ${character.name} сформируй стартовую память об их знакомстве и прошлых разговорах.`,
+          '1) Составь краткую связную вводную выжимку (2–5 предложений на русском).',
+          '2) Выдели ключевые факты о пользователе, персонаже, их отношениях и договорённостях (без дубликатов).',
+          'Отвечай СТРОГО одним JSON-объектом без markdown и пояснений:',
+          '{"summary": "<стартовая выжимка>", "facts_to_add": ["<факт>"], "facts_to_update": [], "facts_to_remove": []}',
+        ].join('\n');
 
     const userPrompt = [
       `Имя персонажа: ${character.name}`,
@@ -2150,13 +2226,22 @@ export async function findSemanticDuplicateMemories(character, facts, summaries,
   }
 
   return enqueueLlmTask(async () => {
-    const systemPrompt = [
-      'Ты анализируешь память чат-бота и находишь ТОЛЬКО реально повторяющиеся по смыслу записи (дубликаты или перефразировки одного и того же факта/события).',
-      'НЕ объединяй записи, которые просто на похожую тему, но несут разные факты.',
-      'Отвечай СТРОГО одним валидным JSON-объектом без markdown и пояснений:',
-      '{"fact_groups": [{"ids": [1, 5], "reason": "<краткая причина на русском>"}], "summary_groups": [{"ids": [2, 4], "reason": "<краткая причина на русском>"}]}',
-      'Если дубликатов нет, верни {"fact_groups": [], "summary_groups": []}.',
-    ].join('\n');
+    const isEn = detectCharacterLanguage(character) === 'en';
+    const systemPrompt = isEn
+      ? [
+          'Analyze chat memory entries and find ONLY genuine semantic duplicates (exact repeats or rephrasings of the exact same fact/event).',
+          'Do NOT merge entries that are merely on a similar topic but contain different information.',
+          'Respond with STRICTLY ONE valid JSON object, no markdown:',
+          '{"fact_groups": [{"ids": [1, 5], "reason": "<brief reason in English>"}], "summary_groups": [{"ids": [2, 4], "reason": "<brief reason in English>"}]}',
+          'If there are no duplicates, return {"fact_groups": [], "summary_groups": []}.',
+        ].join('\n')
+      : [
+          'Ты анализируешь память чат-бота и находишь ТОЛЬКО реально повторяющиеся по смыслу записи (дубликаты или перефразировки одного и того же факта/события).',
+          'НЕ объединяй записи, которые просто на похожую тему, но несут разные факты.',
+          'Отвечай СТРОГО одним валидным JSON-объектом без markdown и пояснений:',
+          '{"fact_groups": [{"ids": [1, 5], "reason": "<краткая причина на русском>"}], "summary_groups": [{"ids": [2, 4], "reason": "<краткая причина на русском>"}]}',
+          'Если дубликатов нет, верни {"fact_groups": [], "summary_groups": []}.',
+        ].join('\n');
 
     const factsText =
       safeFacts.length >= 2

@@ -32,6 +32,13 @@ export const api = {
   login: (pin) => request('/api/auth/login', { method: 'POST', body: { pin } }),
   logout: () => request('/api/auth/logout', { method: 'POST' }),
 
+  onboardingStatus: () => request('/api/onboarding/status'),
+  completeOnboarding: (language, mode = 'starter') =>
+    request('/api/onboarding/complete', {
+      method: 'POST',
+      body: { language, mode },
+    }),
+
   listCharacters: () => request('/api/characters'),
   createCharacter: (payload) => request('/api/characters', { method: 'POST', body: payload }),
   updateCharacter: (id, payload) =>

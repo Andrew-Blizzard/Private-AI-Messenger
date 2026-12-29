@@ -1979,7 +1979,7 @@ input[type="range"] {
   }
 }
 
-/* ---- BETA 0.1 Additions: Language Toggle, Version Pill, New Character Banner, Advanced Modal & Room Studio ---- */
+/* ---- Release Additions: Language Toggle, Version Pill, New Character Banner, Advanced Modal & Room Studio ---- */
 .lang-toggle-btn {
   height: 30px;
   min-width: 38px;
@@ -2101,4 +2101,107 @@ input[type="range"] {
   font-size: 12px;
   color: rgba(255, 255, 255, 0.6);
   align-self: center;
+}
+
+/* ---- First-Run Language Selection Onboarding ---- */
+.onboarding-card {
+  max-width: 420px;
+  gap: 14px;
+  text-align: center;
+}
+
+.onboard-subtitle {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.onboard-lang-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  width: 100%;
+  margin: 4px 0;
+}
+
+.onboard-lang-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 16px 12px;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #f5f5f5;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, transform 0.1s ease;
+}
+
+.onboard-lang-btn:hover {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.onboard-lang-btn.active {
+  border-color: var(--accent, #5288c1);
+  background: rgba(82, 136, 193, 0.22);
+  box-shadow: 0 0 0 2px rgba(82, 136, 193, 0.25);
+}
+
+.onboard-lang-code {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.onboard-lang-label {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.onboard-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+/* ---- Empty Room Overlay ---- */
+.room-empty-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  background: radial-gradient(circle at 50% 45%, rgba(28, 38, 58, 0.96), rgba(10, 14, 24, 0.98));
+  color: rgba(245, 247, 250, 0.92);
+  z-index: 4;
+}
+
+.room-empty-overlay.hidden {
+  display: none;
+}
+
+.room-empty-overlay svg {
+  opacity: 0.72;
+  color: #7eb6f2;
+}
+
+.room-empty-title {
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.room-empty-desc {
+  max-width: 390px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.68);
+  margin-bottom: 4px;
 }

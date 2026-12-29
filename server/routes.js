@@ -125,6 +125,29 @@ export function createApiRouter({ db, security, llm, memory, caiImport, notifica
     res.json({ ok: true });
   });
 
+  // --- Onboarding (First-Run Language Selection) ---
+  router.get('/onboarding/status', (_req, res) => {
+    res.json({
+      needsOnboarding: db.listCharacters().length === 0,
+      language: db.getSetting('uiLanguage', null),
+    });
+  });
+
+  router.post('/onboarding/complete', (req, res) => {
+    const safeLang = req.body?.language === 'ru' ? 'ru' : 'en';
+    const mode = req.body?.mode === 'custom' ? 'custom' : 'starter';
+
+    if (mode === 'custom') {
+      db.setSetting('uiLanguage', safeLang);
+      db.setSetting('onboardingCompleted', true);
+      return res.json({ ok: true, language: safeLang, character: null });
+    }
+
+    const result = db.initializeFirstRun(safeLang);
+    broadcast({ type: 'characters_updated' });
+    return res.status(201).json({ ok: true, ...result });
+  });
+
   // --- Characters ---
   router.get('/characters', (_req, res) => {
     res.json({ characters: db.listCharacters() });
@@ -143,6 +166,7 @@ export function createApiRouter({ db, security, llm, memory, caiImport, notifica
       pureMessengerMode,
       firstMessage,
       heartbeatEnabled,
+      language,
     } = req.body || {};
     if (!name || !String(name).trim()) {
       return res.status(400).json({ error: 'Укажите имя персонажа' });
@@ -159,6 +183,7 @@ export function createApiRouter({ db, security, llm, memory, caiImport, notifica
       pureMessengerMode,
       firstMessage,
       heartbeatEnabled,
+      language: language || db.getSetting('uiLanguage', 'en'),
     });
     broadcast({ type: 'characters_updated' });
     return res.status(201).json({ character: created });
@@ -190,8 +215,11 @@ export function createApiRouter({ db, security, llm, memory, caiImport, notifica
       ? req.body.roomState
       : (req.body || {});
     const roomState = db.updateCharacterRoom(character.id, patch);
+    const charLang = typeof llm.detectCharacterLanguage === 'function'
+      ? llm.detectCharacterLanguage(character)
+      : (db.getSetting('uiLanguage', 'en') === 'ru' ? 'ru' : 'en');
     const changes = typeof llm.describeRoomDiff === 'function'
-      ? llm.describeRoomDiff(character.roomState, roomState)
+      ? llm.describeRoomDiff(character.roomState, roomState, charLang)
       : [];
     if (changes.length > 0) {
       recordPendingRoomChanges(character.id, changes);
@@ -832,6 +860,10 @@ export function createApiRouter({ db, security, llm, memory, caiImport, notifica
     const body = req.body || {};
     const characterId = String(body.characterId || '').trim();
     const hasChar = Boolean(characterId && db.getCharacterById(characterId));
+
+    if (body.uiLanguage === 'en' || body.uiLanguage === 'ru') {
+      db.setSetting('uiLanguage', body.uiLanguage);
+    }
 
     if (body.notifications && typeof body.notifications === 'object') {
       db.setSetting(

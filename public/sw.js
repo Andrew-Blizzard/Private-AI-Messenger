@@ -1,4 +1,4 @@
-const CACHE_NAME = 'messenger-shell-beta-0.1';
+const CACHE_NAME = 'messenger-shell-beta-0.2';
 const SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -8,7 +8,6 @@ const SHELL_ASSETS = [
   '/js/api.js',
   '/js/push.js',
   '/js/theme.js',
-  '/js/hinaArt.js',
   '/js/advancedSettings.js',
   '/js/room.js',
   '/js/settings.js',
@@ -69,7 +68,7 @@ self.addEventListener('fetch', (event) => {
 
 self.addEventListener('push', (event) => {
   let payload = {
-    title: 'Новое сообщение',
+    title: 'New message',
     body: '',
     tag: 'chat-default',
     url: '/',

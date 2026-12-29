@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT_DIR = path.resolve(__dirname, '..');
-export const APP_VERSION = 'BETA 0.1';
+export const APP_VERSION = 'BETA 0.2';
 export const DEFAULT_ENV_PATH = path.join(ROOT_DIR, '.env');
 export const DEFAULT_ENV_EXAMPLE_PATH = path.join(ROOT_DIR, '.env.example');
 export const DEFAULT_LLM_ENV_PATH = path.join(ROOT_DIR, 'llm-config.env');
